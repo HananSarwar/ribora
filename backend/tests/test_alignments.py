@@ -4,42 +4,10 @@ import uuid
 import pytest
 from sqlalchemy import func, select
 
-from app.models import Sequence, StepRun
-from app.tools import clustalo
+from app.models import StepRun
+from app.tools import clustalo, program
 from app.tools.errors import InvalidInput, ToolError, ToolUnavailable
-
-# Real UniProt entries.
-HUMAN = (
-    "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT"
-    "RREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"
-)
-COW = (
-    "MALWTRLRPLLALLALWPPPPARAFVNQHLCGSHLVEALYLVCGERGFFYTPKA"
-    "RREVEGPQVGALELAGGPGAGGLEGPPQKRGIVEQCCASVCSLYQLENYCN"
-)
-
-
-@pytest.fixture
-def project_url(url):
-    return url.removesuffix("/sequences")
-
-
-@pytest.fixture
-def add(session, project_url):
-    def add(species, residues, kind="protein"):
-        row = Sequence(
-            project_id=uuid.UUID(project_url.split("/")[-1]),
-            name="Insulin",
-            species=species,
-            kind=kind,
-            residues=residues,
-            source="user",
-        )
-        session.add(row)
-        session.flush()
-        return str(row.id)
-
-    return add
+from tests.conftest import COW, HUMAN
 
 
 def align(api, project_url, *ids):
@@ -113,6 +81,7 @@ def test_clustalo_problems(monkeypatch, failure, expected):
 
 
 def test_an_answer_with_changed_letters_is_refused(monkeypatch):
-    monkeypatch.setattr(clustalo, "_run", lambda *args, fasta: ">0\nMALW\n>1\nMALX\n")
+    answer = subprocess.CompletedProcess([], 0, stdout=">0\nMALW\n>1\nMALX\n")
+    monkeypatch.setattr(program, "run", lambda *args: answer)
     with pytest.raises(ToolError):
         clustalo.align("protein", ["MALW", "MALW"])

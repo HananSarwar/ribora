@@ -28,8 +28,10 @@ def align(session: Session, project_id: uuid.UUID, sequence_ids: list[uuid.UUID]
     if len(kinds) > 1:
         raise InvalidInput("Proteins, DNA and RNA cannot be compared with each other.")
 
+    kind = kinds.pop() if kinds else "protein"
+
     started_at = datetime.now(UTC)
-    aligned = clustalo.align(kinds.pop() if kinds else "protein", [s.residues for s in sequences])
+    aligned = clustalo.align(kind, [row.residues for row in sequences])
     finished_at = datetime.now(UTC)
 
     workflow = Workflow(project_id=project_id, origin="user", status="done")
@@ -44,7 +46,7 @@ def align(session: Session, project_id: uuid.UUID, sequence_ids: list[uuid.UUID]
         tool_version=clustalo.version(),
         run_by="user",
         status="done",
-        settings={"sequence_ids": [str(id_) for id_ in sequence_ids]},
+        settings={"sequence_ids": [str(id_) for id_ in sequence_ids], "kind": kind},
         # Names are copied so the result still reads the same if a sequence is deleted.
         result={
             "rows": [

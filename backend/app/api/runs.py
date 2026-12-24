@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
-from app import alignments
+from app import alignments, trees
 from app.api.deps import CurrentProject, SessionDep
 from app.models import StepRun, Workflow, WorkflowStep
 
@@ -15,6 +15,10 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["runs"])
 
 class AlignmentIn(BaseModel):
     sequence_ids: list[uuid.UUID]
+
+
+class TreeIn(BaseModel):
+    alignment_run_id: uuid.UUID
 
 
 class RunOut(BaseModel):
@@ -36,6 +40,12 @@ class RunOut(BaseModel):
 def create_alignment(body: AlignmentIn, project: CurrentProject, session: SessionDep) -> StepRun:
     """Line up sequences of this project with Clustal Omega."""
     return alignments.align(session, project.id, body.sequence_ids)
+
+
+@router.post("/trees", response_model=RunOut)
+def create_tree(body: TreeIn, project: CurrentProject, session: SessionDep) -> StepRun:
+    """Draw a family tree from a finished alignment with FastTree."""
+    return trees.draw(session, project.id, body.alignment_run_id)
 
 
 @router.get("/runs/{run_id}", response_model=RunOut)

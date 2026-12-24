@@ -1,3 +1,4 @@
+import uuid
 from pathlib import Path
 
 import httpx2
@@ -12,8 +13,19 @@ from app.api.deps import get_http_client
 from app.config import get_settings
 from app.db import get_session
 from app.main import app
+from app.models import Sequence
 
 TEST_DB = "ribora_test"
+
+# Real UniProt entries.
+HUMAN = (
+    "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT"
+    "RREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN"
+)
+COW = (
+    "MALWTRLRPLLALLALWPPPPARAFVNQHLCGSHLVEALYLVCGERGFFYTPKA"
+    "RREVEGPQVGALELAGGPGAGGLEGPPQKRGIVEQCCASVCSLYQLENYCN"
+)
 
 # Shaped like a UniProt answer, with a shortened sequence.
 INSULIN = {
@@ -91,3 +103,26 @@ def api(session, uniprot):
 def url(api):
     project = api.post("/projects", json={"title": "Insulin in mammals"}).json()
     return f"/projects/{project['id']}/sequences"
+
+
+@pytest.fixture
+def project_url(url):
+    return url.removesuffix("/sequences")
+
+
+@pytest.fixture
+def add(session, project_url):
+    def add(species, residues, kind="protein"):
+        row = Sequence(
+            project_id=uuid.UUID(project_url.split("/")[-1]),
+            name="Insulin",
+            species=species,
+            kind=kind,
+            residues=residues,
+            source="user",
+        )
+        session.add(row)
+        session.flush()
+        return str(row.id)
+
+    return add

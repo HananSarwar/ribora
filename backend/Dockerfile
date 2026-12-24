@@ -5,7 +5,7 @@ WORKDIR /code
 
 # Biology tools the app runs itself.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends clustalo \
+    && apt-get install -y --no-install-recommends clustalo fasttree \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
