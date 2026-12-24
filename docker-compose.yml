@@ -29,5 +29,20 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    image: node:22-alpine
+    working_dir: /code
+    environment:
+      API_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/code
+      - node_modules:/code/node_modules
+    command: sh -c "npm ci && npm run dev -- --host"
+    depends_on:
+      - backend
+
 volumes:
   db_data:
+  node_modules:

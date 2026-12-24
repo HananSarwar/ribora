@@ -105,3 +105,14 @@ def test_a_broken_tree_is_refused(monkeypatch, answer):
     monkeypatch.setattr(program, "run", lambda *args: result)
     with pytest.raises(ToolError):
         fasttree.draw("protein", ["MALW"] * 3)
+
+
+def test_results_screen(api, project_url, add, align):
+    empty = api.get(f"{project_url}/results").json()
+    assert empty["project"]["title"] == "Insulin in mammals"
+    assert (empty["alignment"], empty["tree"]) == (None, None)
+
+    alignment = align(add("Human", HUMAN), add("Pig", PIG), add("Cow", COW))
+    tree = draw(api, project_url, alignment["id"]).json()
+    results = api.get(f"{project_url}/results").json()
+    assert (results["alignment"], results["tree"]) == (alignment, tree)

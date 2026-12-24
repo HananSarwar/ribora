@@ -65,7 +65,10 @@ def draw(session: Session, project_id: uuid.UUID, alignment_run_id: uuid.UUID) -
         result={
             "newick": newick,
             # Leaf 0 in the tree is the first entry here, leaf 1 the second, and so on.
-            "leaves": [{key: row[key] for key in row if key != "aligned"} for row in rows],
+            "leaves": [
+                {key: row[key] for key in ("sequence_id", "name", "species", "accession")}
+                for row in rows
+            ],
         },
         is_selected=True,
         started_at=started_at,

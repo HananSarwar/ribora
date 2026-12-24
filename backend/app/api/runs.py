@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app import alignments, trees
 from app.api.deps import CurrentProject, SessionDep
+from app.api.projects import ProjectOut
 from app.models import StepRun, Workflow, WorkflowStep
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["runs"])
@@ -34,6 +35,33 @@ class RunOut(BaseModel):
     error: str | None
     started_at: datetime | None
     finished_at: datetime | None
+
+
+class ResultsOut(BaseModel):
+    project: ProjectOut
+    alignment: RunOut | None
+    tree: RunOut | None
+
+
+@router.get("/results", response_model=ResultsOut)
+def get_results(project: CurrentProject, session: SessionDep) -> dict[str, Any]:
+    """Everything the Results screen shows: the newest alignment and its tree."""
+    newest = (
+        select(Workflow.id)
+        .where(Workflow.project_id == project.id)
+        .order_by(Workflow.created_at.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    runs = {
+        run.tool_id: run
+        for run in session.scalars(
+            select(StepRun)
+            .join(WorkflowStep, StepRun.step_id == WorkflowStep.id)
+            .where(WorkflowStep.workflow_id == newest, StepRun.is_selected)
+        )
+    }
+    return {"project": project, "alignment": runs.get("clustalo"), "tree": runs.get("fasttree")}
 
 
 @router.post("/alignments", status_code=201, response_model=RunOut)

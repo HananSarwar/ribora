@@ -1,0 +1,28 @@
+import { changes, inSentence } from "../../lib/alignment";
+import { StepTitle, Table } from "./Table";
+import type { Comparison } from "./texts";
+
+export function Similar({ comparison: { rows, names, regions, total } }: { comparison: Comparison }) {
+  const reference = rows[0]!;
+  const name = inSentence(names[0]!);
+  return (
+    <>
+      <StepTitle>
+        How similar is each one to {name} {inSentence(reference.name)}?
+      </StepTitle>
+      <Table
+        label={`Similarity to ${name}`}
+        head={["Species", `Match with ${name}`, "Letters that differ"]}
+        rows={rows.slice(1).map((row, i) => {
+          const count = regions.flatMap((region) => changes(reference, row, region)).length;
+          // Round down, so that 100% always means identical.
+          const match = Math.floor((100 * (total - count)) / total);
+          return {
+            key: row.sequence_id,
+            cells: [names[i + 1], `${match}%`, `${count} of ${total}`],
+          };
+        })}
+      />
+    </>
+  );
+}

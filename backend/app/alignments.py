@@ -55,6 +55,7 @@ def align(session: Session, project_id: uuid.UUID, sequence_ids: list[uuid.UUID]
                     "name": row.name,
                     "species": row.species,
                     "accession": row.accession,
+                    "parts": row.parts,
                     "aligned": letters,
                 }
                 for row, letters in zip(sequences, aligned, strict=True)

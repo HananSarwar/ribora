@@ -2,6 +2,7 @@ import httpx2
 import pytest
 from sqlalchemy import text
 
+from app.tools import uniprot as uniprot_tool
 from tests.conftest import INSULIN
 
 
@@ -19,6 +20,18 @@ def test_insulin_is_saved_in_the_project(api, url, uniprot):
     assert saved["accession"] == "P01308"
     assert api.get(url).json() == [saved]
     assert uniprot.requests[0].url.path == "/uniprotkb/P01308.json"
+
+
+def test_parts_of_the_finished_protein():
+    assert uniprot_tool.parse(INSULIN).parts == [
+        {"name": "Insulin B chain", "start": 2, "end": 6},
+        {"name": "Insulin A chain", "start": 8, "end": 10},
+    ]
+
+
+def test_bovine_is_shown_as_cow():
+    organism = {"scientificName": "Bos taurus", "commonName": "Bovine"}
+    assert uniprot_tool.parse(INSULIN | {"organism": organism}).species == "Cow"
 
 
 def test_asking_again_uses_the_saved_answer(api, url, uniprot):

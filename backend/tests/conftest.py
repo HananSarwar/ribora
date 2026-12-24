@@ -35,6 +35,28 @@ INSULIN = {
     "organism": {"scientificName": "Homo sapiens", "commonName": "Human", "taxonId": 9606},
     "proteinDescription": {"recommendedName": {"fullName": {"value": "Insulin"}}},
     "sequence": {"value": "MALWMRLLPL", "length": 10},
+    "features": [
+        {
+            "type": "Peptide",
+            "location": {"start": {"value": 8}, "end": {"value": 10}},
+            "description": "Insulin A chain",
+        },
+        {
+            "type": "Chain",
+            "location": {"start": {"value": 2}, "end": {"value": 6}},
+            "description": "Insulin B chain",
+        },
+        {
+            "type": "Peptide",
+            "location": {"start": {"value": 3}, "end": {"value": 5}},
+            "description": "A smaller piece of B",
+        },
+        {
+            "type": "Chain",
+            "location": {"start": {"value": 1}, "end": {"modifier": "UNKNOWN"}},
+            "description": "Unknown end",
+        },
+    ],
 }
 
 

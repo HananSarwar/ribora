@@ -1,0 +1,30 @@
+import { useEffect, useState } from "react";
+import { Outlet, useLocation } from "react-router";
+
+import { Header } from "./Header";
+
+export type Theme = "dark" | "light";
+const THEME_KEY = "ribora-theme";
+
+export function Layout() {
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark",
+  );
+  const { pathname } = useLocation();
+
+  useEffect(() => localStorage.setItem(THEME_KEY, theme), [theme]);
+  useEffect(() => {
+    // New browsers return a promise here, which an effect must not return.
+    void window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return (
+    <div data-theme={theme} className="page font-sans text-base leading-normal">
+      <Header theme={theme} onFlip={() => setTheme(theme === "dark" ? "light" : "dark")} />
+      {/* The key makes each screen start fresh and play its entrance. */}
+      <main key={pathname}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}

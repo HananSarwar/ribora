@@ -34,6 +34,7 @@ class Base(DeclarativeBase):
         str: Text,
         datetime: DateTime(timezone=True),
         dict[str, Any]: JSONB,
+        list[dict[str, Any]]: JSONB,
     }
 
 
@@ -98,6 +99,8 @@ class Sequence(Base):
     residues: Mapped[str]
     source: Mapped[str]
     accession: Mapped[str | None]
+    # Pieces of the finished protein: [{"name", "start", "end"}], counting from 1.
+    parts: Mapped[list[dict[str, Any]]] = mapped_column(server_default=text("'[]'::jsonb"))
     created_at: Mapped[datetime] = created_now()
 
 

@@ -10,7 +10,7 @@ the right bioinformatics tools, shows you the plan, and runs it once you approve
 | `backend/` | FastAPI server |
 | `backend/app/models.py` | Database tables |
 | `backend/migrations/` | Changes to the tables, in order |
-| `frontend/` | React app (later) |
+| `frontend/` | React app |
 
 ## Run it
 
@@ -23,17 +23,21 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
    docker compose up --build
    ```
 
-3. Open these in the browser:
-   - <http://localhost:8000/health> says the server is running
-   - <http://localhost:8000/health/db> says the database is connected
-   - <http://localhost:8000/docs> lists every API endpoint
+3. Open <http://localhost:5173> and press **Run the example**. The first start takes
+   a few minutes.
+
+These show whether the backend works:
+
+- <http://localhost:8000/health> says the server is running
+- <http://localhost:8000/health/db> says the database is connected
+- <http://localhost:8000/docs> lists every API endpoint
 
 PostgreSQL keeps the password it was first started with. To change it later, run
 `docker compose down -v` first. This deletes the local database.
 
-## Compare proteins and draw a family tree
+## Compare other proteins
 
-Open <http://localhost:8000/docs>, then:
+There is no screen for this yet. Open <http://localhost:8000/docs>, then:
 
 1. `POST /projects` with a title. Copy the `id` from the answer.
 2. `POST /projects/{project_id}/sequences/uniprot` with that id and
@@ -43,8 +47,8 @@ Open <http://localhost:8000/docs>, then:
    `{"sequence_ids": ["human id", "pig id", "cow id"]}` lines them up. The first
    one comes out on top. Copy the `id` of the run.
 5. `POST /projects/{project_id}/trees` with `{"alignment_run_id": "run id"}` draws
-   the tree. Paste the `newick` text into <https://itol.embl.de/upload.cgi> to see
-   it. The numbers are positions in `leaves`, starting at 0.
+   the tree.
+6. Open the project from <http://localhost:5173>.
 
 There is no login yet: everyone shares one demo user. Do not put this version online.
 
@@ -64,6 +68,16 @@ new file, and apply it:
 ```bash
 alembic revision --autogenerate --rev-id 0002 -m "what changed"
 alembic upgrade head
+```
+
+## Test the frontend
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run lint
+npm run build
 ```
 
 ## Test the backend

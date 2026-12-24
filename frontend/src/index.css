@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+/* Colours from the design. "me" is what the user does, "ai" what the AI does, "lrn" learning. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1f2c50;
+  --card: linear-gradient(150deg, rgba(208, 226, 255, 0.24) 0%, rgba(160, 188, 245, 0.11) 48%, rgba(186, 206, 255, 0.16) 100%);
+  --solid: linear-gradient(150deg, #3a4a78 0%, #2a3862 50%, #2d4168 100%);
+  --sh: inset 0 1px 0 rgba(240, 247, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 18px 40px -22px rgba(6, 12, 40, 0.75);
+  --line: rgba(206, 224, 255, 0.26);
+  --ink: #eff5ff;
+  --mut: #c0cde6;
+  --mut2: #d3dff0;
+  --soft: rgba(176, 204, 255, 0.19);
+  --field: rgba(12, 22, 56, 0.34);
+  --fline: #93a8d0;
+  --me: #c3dcfb;
+  --me-fill: linear-gradient(180deg, #f1f7ff 0%, #c4dbf8 100%);
+  --on-me: #14253f;
+  --ai: #8fe3ec;
+  --ai-fill: #8adde7;
+  --on-ai: #0a2329;
+  --ai-soft: rgba(94, 222, 236, 0.19);
+  --ai-ink: #b4edf3;
+  --ai-text: #e6f6f8;
+  --lrn-soft: rgba(255, 205, 120, 0.19);
+  --lrn-ink: #f6d595;
+  --lrn-text: #f5ecd8;
+  --diff: #f5cb78;
+  --on-diff: #2a1e05;
+  --same-spot: #3a5680;
+  --bad: #ffb5a3;
+  --h1: #4c93dc;
+  --h2: #8a73e0;
+  --h3: #58c9d6;
+  --knob: #1f2c50;
+  --header: linear-gradient(90deg, rgba(214, 230, 255, 0.14), rgba(160, 170, 255, 0.08) 55%, rgba(110, 214, 230, 0.13));
+  --page:
+    radial-gradient(760px 560px at 92% 700px, rgba(64, 196, 214, 0.3), transparent 72%),
+    radial-gradient(820px 620px at 4% 900px, rgba(146, 108, 240, 0.34), transparent 72%),
+    radial-gradient(760px 600px at 78% 1330px, rgba(232, 112, 190, 0.2), transparent 72%),
+    radial-gradient(800px 620px at 14% 1700px, rgba(64, 160, 240, 0.26), transparent 72%),
+    linear-gradient(165deg, #1f2c50 0%, #2a3368 38%, #214a68 72%, #2c3064 100%);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eaf1ff;
+  --card: linear-gradient(150deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.52) 55%, rgba(255, 255, 255, 0.7) 100%);
+  --solid: linear-gradient(150deg, #ffffff 0%, #f3f5ff 100%);
+  --sh: inset 0 1px 0 #ffffff, 0 1px 2px rgba(40, 50, 150, 0.07), 0 18px 36px -20px rgba(50, 50, 170, 0.38);
+  --line: rgba(92, 116, 214, 0.24);
+  --ink: #07163a;
+  --mut: #3d5178;
+  --mut2: #223b66;
+  --soft: rgba(120, 150, 255, 0.2);
+  --field: rgba(255, 255, 255, 0.72);
+  --fline: #5f7aa8;
+  --me: #0a4fc4;
+  --me-fill: linear-gradient(120deg, #0b5fe8 0%, #5a43e6 100%);
+  --on-me: #ffffff;
+  --ai: #00667a;
+  --ai-fill: #007c93;
+  --on-ai: #ffffff;
+  --ai-soft: #b5eef6;
+  --ai-ink: #00505f;
+  --ai-text: #052f39;
+  --lrn-soft: #ffdf94;
+  --lrn-ink: #5f3b00;
+  --lrn-text: #3b2500;
+  --diff: #ffc034;
+  --on-diff: #241900;
+  --same-spot: #c6dcff;
+  --bad: #a62c14;
+  --h1: #4fa8ff;
+  --h2: #9a7bff;
+  --h3: #ff8fcb;
+  --knob: #ffffff;
+  --header: linear-gradient(90deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.46) 55%, rgba(255, 255, 255, 0.72));
+  --page:
+    radial-gradient(760px 560px at 92% 700px, rgba(72, 206, 232, 0.4), transparent 72%),
+    radial-gradient(820px 620px at 4% 900px, rgba(160, 124, 255, 0.36), transparent 72%),
+    radial-gradient(760px 600px at 78% 1330px, rgba(255, 150, 206, 0.36), transparent 72%),
+    radial-gradient(800px 620px at 14% 1700px, rgba(90, 176, 255, 0.36), transparent 72%),
+    linear-gradient(165deg, #e6f0ff 0%, #eee8ff 38%, #dff5fb 72%, #fcebf5 100%);
+}
+
+@theme inline {
+  --font-sans: "Figtree Variable", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-mut2: var(--mut2);
+  --color-line: var(--line);
+  --color-fline: var(--fline);
+  --color-soft: var(--soft);
+  --color-field: var(--field);
+  --color-me: var(--me);
+  --color-on-me: var(--on-me);
+  --color-ai: var(--ai);
+  --color-ai-fill: var(--ai-fill);
+  --color-on-ai: var(--on-ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-ai-ink: var(--ai-ink);
+  --color-ai-text: var(--ai-text);
+  --color-lrn-soft: var(--lrn-soft);
+  --color-lrn-ink: var(--lrn-ink);
+  --color-lrn-text: var(--lrn-text);
+  --color-diff: var(--diff);
+  --color-on-diff: var(--on-diff);
+  --color-same-spot: var(--same-spot);
+  --color-bad: var(--bad);
+}
+
+@layer base {
+  body {
+    margin: 0;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ai);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .page {
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--ink);
+  }
+  .glass {
+    background: var(--card);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  [data-theme="dark"] .glass .glass {
+    background: rgba(14, 24, 62, 0.34);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--sh);
+  }
+  .fill-me {
+    background: var(--me-fill);
+    color: var(--on-me);
+  }
+  .fill-solid {
+    background: var(--solid);
+  }
+  .button-outline {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    border: 1.5px solid var(--me);
+    border-radius: 10px;
+    color: var(--me);
+    font-weight: 600;
+  }
+}
+
+/* Hero: moving colours, drifting cells and the DNA strip. */
+.sway {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(38% 60% at 82% 40%, var(--h1), transparent),
+    radial-gradient(34% 55% at 58% 85%, var(--h2), transparent),
+    radial-gradient(26% 45% at 100% 90%, var(--h3), transparent);
+  mask-image: linear-gradient(#000 48%, transparent 79%);
+  animation: sway 12s ease-in-out infinite alternate;
+}
+.cell {
+  position: absolute;
+  animation: float 8s ease-in-out infinite alternate;
+}
+.cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: hue-rotate(var(--hue)) blur(var(--blur));
+  animation: hue 18s linear infinite;
+}
+.helix {
+  max-width: none;
+  animation: helix 38s linear infinite;
+}
+.enter {
+  animation: focus 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.swap {
+  animation: swap 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes sway {
+  from { transform: translate(-3%, -4%); }
+  to { transform: translate(4%, 5%) scale(1.15); }
+}
+@keyframes float {
+  from { transform: translate(0, -7px) rotate(-2deg); }
+  to { transform: translate(-8px, 9px) rotate(3deg); }
+}
+@keyframes hue {
+  from { filter: hue-rotate(var(--hue)) blur(var(--blur)); }
+  to { filter: hue-rotate(calc(var(--hue) + 360deg)) blur(var(--blur)); }
+}
+@keyframes helix {
+  to { transform: translateX(-1200px); }
+}
+@keyframes focus {
+  from { opacity: 0.2; filter: blur(12px); transform: scale(0.985); }
+}
+@keyframes swap {
+  from { opacity: 0; transform: translateX(18px); }
+}
+@media (max-width: 900px) {
+  .cells { opacity: 0.22; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sway, .cell, .cell img, .helix, .enter, .swap { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme] { --card: var(--solid); }
+}
+
+/* On phones the menu becomes a bar at the bottom. */
+@media (max-width: 760px) {
+  .page { padding-bottom: 70px; }
+  .main-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: var(--solid);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 30px -14px rgba(6, 12, 40, 0.6);
+  }
+}
+
+/* Animals in the family tree. */
+.species { cursor: pointer; outline: none; }
+.species:hover rect, .species:focus-visible rect { stroke: var(--ai); }
+.species:focus-visible rect { stroke-width: 4; }

@@ -21,7 +21,7 @@ def add_from_uniprot(
 ) -> Sequence:
     """Save a UniProt entry in the project. Returns the saved one if it is already there."""
     accession = uniprot.clean_accession(accession)
-    key = f"uniprot:{accession}"
+    key = f"uniprot:{accession}:{uniprot.FIELDS}"
     data = cache.get(session, key)
     if data is None:
         data = uniprot.fetch(client, accession)
@@ -40,6 +40,7 @@ def add_from_uniprot(
             residues=entry.residues,
             source="uniprot",
             accession=entry.accession,
+            parts=entry.parts,
         )
         .on_conflict_do_nothing(
             index_elements=[Sequence.project_id, Sequence.source, Sequence.accession]
