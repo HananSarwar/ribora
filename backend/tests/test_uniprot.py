@@ -1,54 +1,8 @@
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.api.deps import get_http_client
-from app.db import get_session
-from app.main import app
-
-# Shaped like a UniProt answer, with a shortened sequence.
-INSULIN = {
-    "entryType": "UniProtKB reviewed (Swiss-Prot)",
-    "primaryAccession": "P01308",
-    "uniProtkbId": "INS_HUMAN",
-    "organism": {"scientificName": "Homo sapiens", "commonName": "Human", "taxonId": 9606},
-    "proteinDescription": {"recommendedName": {"fullName": {"value": "Insulin"}}},
-    "sequence": {"value": "MALWMRLLPL", "length": 10},
-}
-
-
-class FakeUniprot:
-    def __init__(self):
-        self.answer = httpx2.Response(200, json=INSULIN)
-        self.requests = []
-
-    def __call__(self, request):
-        self.requests.append(request)
-        if isinstance(self.answer, Exception):
-            raise self.answer
-        return self.answer
-
-
-@pytest.fixture
-def uniprot():
-    return FakeUniprot()
-
-
-@pytest.fixture
-def api(session, uniprot):
-    app.dependency_overrides[get_session] = lambda: session
-    app.dependency_overrides[get_http_client] = lambda: httpx2.Client(
-        transport=httpx2.MockTransport(uniprot)
-    )
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def url(api):
-    project = api.post("/projects", json={"title": "Insulin in mammals"}).json()
-    return f"/projects/{project['id']}/sequences"
+from tests.conftest import INSULIN
 
 
 def add(api, url, accession="P01308"):

@@ -31,13 +31,17 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 PostgreSQL keeps the password it was first started with. To change it later, run
 `docker compose down -v` first. This deletes the local database.
 
-## Get a protein from UniProt
+## Compare two proteins
 
 Open <http://localhost:8000/docs>, then:
 
 1. `POST /projects` with a title. Copy the `id` from the answer.
 2. `POST /projects/{project_id}/sequences/uniprot` with that id and
    `{"accession": "P01308"}`, which is human insulin.
+3. Do the same for `P01317`, which is cow insulin. Copy the `id` of both sequences.
+4. `POST /projects/{project_id}/alignments` with
+   `{"sequence_ids": ["first id", "second id"]}` lines them up. The first one
+   comes out on top.
 
 There is no login yet: everyone shares one demo user. Do not put this version online.
 
@@ -64,6 +68,9 @@ alembic upgrade head
 The database must be running (`docker compose up -d db`), and `DATABASE_URL` in
 `.env` must have your password. Tests use their own database, `ribora_test`, and
 never touch your data.
+
+The alignment tests also need the `clustalo` program. On Ubuntu or WSL, install it
+with `sudo apt install clustalo`.
 
 ```bash
 cd backend
