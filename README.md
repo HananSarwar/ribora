@@ -8,7 +8,8 @@ the right bioinformatics tools, shows you the plan, and runs it once you approve
 | Folder | What is in it |
 |---|---|
 | `backend/` | FastAPI server |
-| `database/` | PostgreSQL schema (step 2) |
+| `backend/app/models.py` | Database tables |
+| `backend/migrations/` | Changes to the tables, in order |
 | `frontend/` | React app (later) |
 
 ## Run it
@@ -30,7 +31,29 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 PostgreSQL keeps the password it was first started with. To change it later, run
 `docker compose down -v` first. This deletes the local database.
 
+## Look at the tables
+
+The tables are created when the backend starts. To list them:
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "\\dt"'
+```
+
+## Change the tables
+
+Edit `backend/app/models.py`, then create a migration from `backend/`, read the
+new file, and apply it:
+
+```bash
+alembic revision --autogenerate --rev-id 0002 -m "what changed"
+alembic upgrade head
+```
+
 ## Test the backend
+
+The database must be running (`docker compose up -d db`), and `DATABASE_URL` in
+`.env` must have your password. Tests use their own database, `ribora_test`, and
+never touch your data.
 
 ```bash
 cd backend
