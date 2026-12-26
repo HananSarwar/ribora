@@ -1,3 +1,5 @@
+import type { ReportChanges } from "./report/document";
+
 export type Part = { name: string; start: number; end: number };
 
 export type Row = {
@@ -137,18 +139,20 @@ export type Matches = {
   function: { accession: string; text: string } | null;
 };
 
+export type Alignment = Run<{ rows: Row[] }> & {
+  tool_id: AlignerId;
+  /** Missing in the first alignments, which were all proteins. */
+  settings: { kind?: "protein" | "dna" | "rna" };
+};
+
+export type Tree = Run<{ newick: string }>;
+
 export type Results = {
   project: Project;
   status: Status | null;
   matches: Run<Matches> | null;
-  alignment:
-    | (Run<{ rows: Row[] }> & {
-        tool_id: AlignerId;
-        /** Missing in the first alignments, which were all proteins. */
-        settings: { kind?: "protein" | "dna" | "rna" };
-      })
-    | null;
-  tree: Run<{ newick: string }> | null;
+  alignment: Alignment | null;
+  tree: Tree | null;
 };
 
 /** Its message can be shown to the user. */
@@ -195,7 +199,7 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
 }
 
 const get = <T>(path: string) => request<T>(path, { method: "GET" });
-const send = <T>(method: "POST" | "PATCH" | "DELETE", path: string, body: unknown = {}) =>
+const send = <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body: unknown = {}) =>
   request<T>(path, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -241,6 +245,10 @@ export const api = {
   items: (projectId: string) => get<Item[]>(`${projectPath(projectId)}/items`),
   progress: (projectId: string) => get<Progress>(`${projectPath(projectId)}/progress`),
   results: (projectId: string) => get<Results>(`${projectPath(projectId)}/results`),
+  /** What the user changed in the report. */
+  report: (projectId: string) => get<ReportChanges>(`${projectPath(projectId)}/report`),
+  saveReport: (projectId: string, changes: ReportChanges) =>
+    send<void>("PUT", `${projectPath(projectId)}/report`, changes),
   stop: (projectId: string) => post<void>(`${projectPath(projectId)}/stop`),
   retry: (projectId: string) => post<void>(`${projectPath(projectId)}/retry`),
 };

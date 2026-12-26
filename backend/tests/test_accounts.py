@@ -117,6 +117,7 @@ def test_guests_can_do_nothing_else(guest):
     requests = [("GET", "/projects"), ("GET", "/history"), ("DELETE", project), ("PATCH", project)]
     requests += [("POST", path) for path in ("/questions", "/comparisons", "/searches")]
     requests += [("GET", f"{project}/{what}") for what in ("progress", "results", "items", "plan")]
+    requests += [("GET", f"{project}/report"), ("PUT", f"{project}/report")]
     requests += [("POST", f"{project}/{what}") for what in ("stop", "retry", "approve")]
     for method, path in requests:
         response = guest.request(method, path, json={})

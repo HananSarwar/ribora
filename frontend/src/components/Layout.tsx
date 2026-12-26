@@ -23,7 +23,9 @@ export function Layout() {
 
   return (
     <div data-theme={theme} className="page font-sans text-base leading-normal">
-      <Header theme={theme} onFlip={() => setTheme(theme === "dark" ? "light" : "dark")} />
+      <div className="print:hidden">
+        <Header theme={theme} onFlip={() => setTheme(theme === "dark" ? "light" : "dark")} />
+      </div>
       {/* The key makes each screen start fresh and play its entrance. */}
       <main key={pathname}>
         <ErrorBoundary>

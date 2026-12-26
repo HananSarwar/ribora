@@ -28,6 +28,8 @@ def test_projects_belong_to_their_user(api, compare, stranger):
         ("GET", "/results"),
         ("GET", "/items"),
         ("GET", "/plan"),
+        ("GET", "/report"),
+        ("PUT", "/report"),
         ("POST", "/stop"),
         ("POST", "/retry"),
         ("POST", "/approve"),

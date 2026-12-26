@@ -80,14 +80,16 @@ function ToolArticle({ job, text, give, get, tool, icon, tint, to, question }: T
           <Link to={to} aria-label={`${job}, do it myself`} className={BUTTON}>
             Do it myself
           </Link>
-          <Link
-            to="/"
-            state={{ question }}
-            aria-label={`${job}, ask AI`}
-            className={`${BUTTON} border-ai! text-ai!`}
-          >
-            Ask AI
-          </Link>
+          {question && (
+            <Link
+              to="/"
+              state={{ question }}
+              aria-label={`${job}, ask AI`}
+              className={`${BUTTON} border-ai! text-ai!`}
+            >
+              Ask AI
+            </Link>
+          )}
         </div>
       )}
     </article>

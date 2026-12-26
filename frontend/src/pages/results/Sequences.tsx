@@ -1,7 +1,7 @@
 import { finishedLength, fullLength } from "../../lib/alignment";
 import { UniprotLink } from "../../components/UniprotLink";
 import { StepTitle, Table } from "../../components/Table";
-import type { Comparison } from "./texts";
+import type { Comparison } from "./comparison";
 
 export function Sequences({ comparison: { rows, names } }: { comparison: Comparison }) {
   const cut = rows.some((row) => finishedLength(row) < fullLength(row));

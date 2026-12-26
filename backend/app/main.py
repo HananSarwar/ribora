@@ -6,7 +6,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as NoFreeConnection
 
 from app.accounts import AccountError
-from app.api import accounts, comparisons, health, history, plans, projects, runs, searches
+from app.api import accounts, comparisons, health, history, plans, projects, reports, runs, searches
 from app.tools.errors import ToolError
 
 logger = logging.getLogger(__name__)
@@ -20,6 +20,7 @@ app.include_router(runs.router)
 app.include_router(comparisons.router)
 app.include_router(plans.router)
 app.include_router(searches.router)
+app.include_router(reports.router)
 
 
 @app.exception_handler(ToolError)

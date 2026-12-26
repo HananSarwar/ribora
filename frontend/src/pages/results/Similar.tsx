@@ -1,6 +1,6 @@
 import { changes, inSentence } from "../../lib/alignment";
 import { StepTitle, Table } from "../../components/Table";
-import type { Comparison } from "./texts";
+import type { Comparison } from "./comparison";
 
 export function Similar({ comparison: { rows, names, reference: name, regions, total } }: { comparison: Comparison }) {
   const reference = rows[0]!;

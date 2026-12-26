@@ -75,6 +75,7 @@ export const TOOL_CARDS: ToolCard[] = [
     tool: "Report writer",
     icon: ICONS.report,
     tint: TINTS.sea,
+    to: "/projects",
   },
 ];
 

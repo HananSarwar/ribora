@@ -22,6 +22,7 @@ import { HistoryPage } from "./pages/history/HistoryPage";
 import { HomePage } from "./pages/home/HomePage";
 import { PlanPage } from "./pages/plan/PlanPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
+import { ReportPage } from "./pages/report/ReportPage";
 import { ResultsPage } from "./pages/results/ResultsPage";
 import { SimilarPage } from "./pages/SimilarPage";
 import { RunningPage } from "./pages/running/RunningPage";
@@ -44,6 +45,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="history" element={<HistoryPage />} />
               <Route path="projects" element={<ProjectsPage />} />
               <Route path="projects/:projectId" element={<ResultsPage />} />
+              <Route path="projects/:projectId/report" element={<ReportPage />} />
               <Route path="projects/:projectId/plan" element={<PlanPage />} />
               <Route path="projects/:projectId/running" element={<RunningPage />} />
             </Route>

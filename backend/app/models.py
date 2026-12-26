@@ -245,15 +245,17 @@ class Explanation(Base):
 
 
 class Report(Base):
+    """What the user changed in the draft that the website writes from the results."""
+
     __tablename__ = "reports"
 
     id: Mapped[uuid.UUID] = uuid_pk()
     project_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), unique=True
     )
-    title: Mapped[str]
-    body: Mapped[str] = mapped_column(server_default="")
+    changes: Mapped[dict[str, Any]]
     created_at: Mapped[datetime] = created_now()
+    updated_at: Mapped[datetime] = created_now()
 
 
 class ApiCache(Base):

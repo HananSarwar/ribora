@@ -11,7 +11,7 @@ import {
 import { layout, LEAF_X, parseNewick, rootInMiddle, route } from "../../lib/tree";
 import { Letters } from "./Letters";
 import { StepTitle } from "../../components/Table";
-import type { Comparison } from "./texts";
+import type { Comparison } from "./comparison";
 
 const MAX_NAME = 14;
 // A long protein shows only the lines with a change.

@@ -349,6 +349,32 @@
   }
 }
 
+/* On paper a report is black on white, whatever theme the screen has. */
+@media print {
+  @page { margin: 18mm; }
+  [data-theme] {
+    color-scheme: light;
+    --ink: #000;
+    --mut: #444;
+    --mut2: #333;
+    --line: #ccc;
+    --fline: #888;
+    --soft: #f0f2f6;
+    --diff: #ffd766;
+    --on-diff: #000;
+  }
+  .page { min-height: 0; padding: 0; background: none; }
+  .enter { padding: 0; animation: none; }
+  .report {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    backdrop-filter: none;
+    print-color-adjust: exact;
+  }
+}
+
 .dialog::backdrop {
   background: rgba(10, 18, 48, 0.55);
   backdrop-filter: blur(6px);

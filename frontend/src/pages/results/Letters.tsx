@@ -20,14 +20,14 @@ export function Letters({
   const changed = look === "strong" ? "bg-diff font-medium text-on-diff" : "bg-same-spot font-medium";
   return (
     <div className="flex items-center max-[760px]:flex-wrap">
-      <span className="w-26 flex-none truncate pr-2 text-[15px] font-semibold max-[760px]:w-full max-[760px]:text-[13px]" title={name}>
+      <span className="w-26 flex-none truncate pr-2 text-[15px] font-semibold max-[760px]:w-full max-[760px]:text-[13px] print:w-24 print:text-[12px]" title={name}>
         {name}
       </span>
-      <span aria-hidden="true" className="flex font-mono text-base max-[760px]:text-[13px]">
+      <span aria-hidden="true" className="flex font-mono text-base max-[760px]:text-[13px] print:text-[12px]">
         {[...letters].map((letter, i) => (
           <span
             key={i}
-            className={`w-5.25 text-center leading-7.5 max-[760px]:w-2.25 max-[760px]:leading-5.5 ${letter === other[i] ? same : changed}`}
+            className={`w-5.25 text-center leading-7.5 max-[760px]:w-2.25 max-[760px]:leading-5.5 print:w-4 print:leading-5 ${letter === other[i] ? same : changed}`}
           >
             {letter}
           </span>

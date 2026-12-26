@@ -1,20 +1,7 @@
 import type { StepTexts } from "../../components/StepView";
-import type { Region } from "../../lib/alignment";
-import type { Row } from "../../lib/api";
+import type { Comparison } from "./comparison";
 
 export type StepId = "sequences" | "similar" | "linedUp" | "tree";
-
-/** What every step compares: each row with the first one, inside the regions. */
-export type Comparison = {
-  rows: Row[];
-  names: string[];
-  /** The first name, written for inside a sentence. */
-  reference: string;
-  thing: "protein" | "sequence";
-  aligner: string;
-  regions: Region[];
-  total: number;
-};
 
 /** Fixed texts for now. Later the AI writes them for each run. */
 export function stepTexts(

@@ -127,7 +127,7 @@ def test_deleting_a_user_deletes_everything_they_own(session, project, workflow,
     )
     run = add(session, StepRun(step_id=step.id, tool_id="uniprot", run_by="ai"))
     add(session, Explanation(run_id=run.id, lang="ur", body="Yeh insulin hai."))
-    add(session, Report(project_id=project.id, title="Report"))
+    add(session, Report(project_id=project.id, changes={}))
     session.delete(session.get(User, project.user_id))
     session.flush()
     for table in Base.metadata.sorted_tables:

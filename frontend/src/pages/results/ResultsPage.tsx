@@ -3,16 +3,15 @@ import { Link, Navigate, useParams } from "react-router";
 
 import { Body, Hero } from "../../components/Hero";
 import { StepView } from "../../components/StepView";
-import { inSentence, labels, regions, size } from "../../lib/alignment";
-import { api, type Results, type Row } from "../../lib/api";
+import { type Alignment, api, type Project, type Results, type Row, type Tree } from "../../lib/api";
 import { isFinished } from "../../lib/progress";
-import { TOOL_NAMES } from "../../lib/tools";
 import { MatchesView } from "../matches/MatchesView";
+import { makeComparison } from "./comparison";
 import { FamilyTree } from "./FamilyTree";
 import { LinedUp } from "./LinedUp";
 import { Sequences } from "./Sequences";
 import { Similar } from "./Similar";
-import { type Comparison, type StepId, stepTexts } from "./texts";
+import { type StepId, stepTexts } from "./texts";
 
 function source(rows: Row[]): string {
   if (rows.every((row) => row.accession)) return "UniProt";
@@ -88,7 +87,14 @@ export function ResultsPage() {
         {results && !hasResults && (
           <p className="text-lg">This project has no results yet.</p>
         )}
-        {results?.alignment && <Steps results={results} learning={learning} />}
+        {results?.alignment && (
+          <Steps
+            project={results.project}
+            alignment={results.alignment}
+            tree={results.tree}
+            learning={learning}
+          />
+        )}
         {results?.matches && (
           <MatchesView
             projectId={projectId}
@@ -102,27 +108,24 @@ export function ResultsPage() {
   );
 }
 
-function Steps({ results, learning }: { results: Results; learning: boolean }) {
-  const { project, alignment, tree } = results;
-  const rows = alignment!.result.rows;
-  const reference = rows[0]!;
-  const parts = regions(reference);
-  const names = labels(rows);
-  const comparison: Comparison = {
-    rows,
-    names,
-    // A name the user typed stays as it is.
-    reference: reference.species ? inSentence(names[0]!) : names[0]!,
-    thing: (alignment!.settings.kind ?? "protein") === "protein" ? "protein" : "sequence",
-    aligner: TOOL_NAMES[alignment!.tool_id],
-    regions: parts,
-    total: size(parts),
-  };
+function Steps({
+  project,
+  alignment,
+  tree,
+  learning,
+}: {
+  project: Project;
+  alignment: Alignment;
+  tree: Tree | null;
+  learning: boolean;
+}) {
+  const comparison = makeComparison(alignment);
+  const { rows } = comparison;
 
   const steps: { id: StepId; name: string; tool: string }[] = [
     { id: "sequences", name: "Sequences", tool: source(rows) },
     { id: "similar", name: `Similar ${comparison.thing}s`, tool: "Counted by Ribora" },
-    { id: "linedUp", name: "Lined up", tool: `${comparison.aligner} ${alignment!.tool_version ?? ""}` },
+    { id: "linedUp", name: "Lined up", tool: `${comparison.aligner} ${alignment.tool_version ?? ""}` },
   ];
   if (tree) steps.push({ id: "tree", name: "Family tree", tool: `FastTree ${tree.tool_version ?? ""}` });
 
