@@ -30,5 +30,5 @@ export function useSequenceText(example: string) {
     };
   }, [projectId]);
 
-  return { text, setText, error };
+  return { text, setText, error, projectId };
 }

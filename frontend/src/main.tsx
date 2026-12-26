@@ -13,12 +13,13 @@ import { Layout } from "./components/Layout";
 import { AccountProvider } from "./lib/account";
 import { LogInPage } from "./pages/account/LogInPage";
 import { SignUpPage } from "./pages/account/SignUpPage";
-import { ComingSoon } from "./pages/ComingSoon";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { ComparePage } from "./pages/ComparePage";
 import { GcPage } from "./pages/tools/GcPage";
 import { ToolsPage } from "./pages/tools/ToolsPage";
 import { TemplatesPage } from "./pages/templates/TemplatesPage";
 import { HistoryPage } from "./pages/history/HistoryPage";
+import { CompareRunsPage } from "./pages/compareRuns/CompareRunsPage";
 import { HomePage } from "./pages/home/HomePage";
 import { PlanPage } from "./pages/plan/PlanPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
@@ -58,10 +59,11 @@ createRoot(document.getElementById("root")!).render(
               <Route path="projects" element={<ProjectsPage />} />
               <Route path="projects/:projectId" element={<ResultsPage />} />
               <Route path="projects/:projectId/report" element={<ReportPage />} />
+              <Route path="projects/:projectId/compare" element={<CompareRunsPage />} />
               <Route path="projects/:projectId/plan" element={<PlanPage />} />
               <Route path="projects/:projectId/running" element={<RunningPage />} />
             </Route>
-            <Route path="*" element={<ComingSoon />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

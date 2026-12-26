@@ -50,6 +50,13 @@ export function describeChange({ place, from, to }: Change): string {
   return `${from} is ${to} at place ${place}`;
 }
 
+/** Per cent of the letters that are the same, rounded down so that 100 always means identical. */
+export function matchPercent(reference: Row, row: Row, list: Region[]): number {
+  const total = size(list);
+  const different = list.flatMap((region) => changes(reference, row, region)).length;
+  return Math.floor((100 * (total - different)) / total);
+}
+
 export function size(list: Region[]): number {
   return list.reduce((total, region) => total + region.to - region.from, 0);
 }

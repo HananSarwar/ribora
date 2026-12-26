@@ -9,8 +9,8 @@ export type ToolCard = {
   tool: string;
   icon: string;
   tint: Tint;
-  /** Where to do it. Missing while it is not built yet. */
-  to?: string;
+  /** Where to do it. */
+  to: string;
   /** What to ask the AI for the same job. */
   question?: string;
 };

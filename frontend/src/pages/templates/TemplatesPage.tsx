@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ComingSoonTag } from "../../components/ComingSoonTag";
 import { FilterButtons } from "../../components/FilterButtons";
 import { Body, Hero } from "../../components/Hero";
 import { flowingBackground } from "../../lib/icons";
@@ -68,16 +67,13 @@ function TemplateArticle({ kind, name, text, steps, need, icon, tint, use, byHan
           <strong>You need:</strong> {need}
         </p>
         <div className="flex min-h-11 flex-wrap items-center gap-2">
-          {!use && <ComingSoonTag />}
-          {use && (
-            <Link
-              {...use}
-              aria-label={`Use template: ${name}`}
-              className="fill-me flex min-h-11 items-center rounded-[10px] px-4.5 font-semibold"
-            >
-              Use template
-            </Link>
-          )}
+          <Link
+            {...use}
+            aria-label={`Use template: ${name}`}
+            className="fill-me flex min-h-11 items-center rounded-[10px] px-4.5 font-semibold"
+          >
+            Use template
+          </Link>
           {byHand && (
             <Link
               {...byHand}

@@ -31,7 +31,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_project(project_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Project:
-    """The project in the URL, only if it belongs to the current user."""
+    """The project with this ID, only if it belongs to the current user."""
     project = session.get(Project, project_id)
     if project is None or project.user_id != user.id:
         raise HTTPException(status_code=404, detail="Project not found")

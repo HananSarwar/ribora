@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from "react-router";
 
 import { Body, Hero } from "../../components/Hero";
 import { StepView } from "../../components/StepView";
-import { type Alignment, api, type Project, type Results, type Row, type Tree } from "../../lib/api";
+import { type Alignment, api, type Results, type Row } from "../../lib/api";
 import { isFinished } from "../../lib/progress";
 import { MatchesView } from "../matches/MatchesView";
 import { makeComparison } from "./comparison";
@@ -88,12 +88,7 @@ export function ResultsPage() {
           <p className="text-lg">This project has no results yet.</p>
         )}
         {results?.alignment && (
-          <Steps
-            project={results.project}
-            alignment={results.alignment}
-            tree={results.tree}
-            learning={learning}
-          />
+          <Steps results={results} alignment={results.alignment} learning={learning} />
         )}
         {results?.matches && (
           <MatchesView
@@ -109,14 +104,12 @@ export function ResultsPage() {
 }
 
 function Steps({
-  project,
+  results: { project, tree, made_by, repeats_id, repeated_by_id },
   alignment,
-  tree,
   learning,
 }: {
-  project: Project;
+  results: Results;
   alignment: Alignment;
-  tree: Tree | null;
   learning: boolean;
 }) {
   const comparison = makeComparison(alignment);
@@ -145,9 +138,11 @@ function Steps({
             <Link to={`/tools/compare?project=${project.id}`} className="button-outline glass">
               Do this step myself
             </Link>
-            <Link to={`/projects/${project.id}/compare`} className="button-outline glass">
-              Compare AI with my run
-            </Link>
+            {(made_by === "ai" || repeats_id || repeated_by_id) && (
+              <Link to={`/projects/${project.id}/compare`} className="button-outline glass">
+                {made_by === "ai" || repeats_id ? "Compare AI with my run" : "Compare my runs"}
+              </Link>
+            )}
           </div>
     </StepView>
   );

@@ -13,8 +13,8 @@ export type Template = {
   need: string;
   icon: string;
   tint: Tint;
-  /** The quickest way. Missing while it is not built yet. */
-  use?: TemplateLink;
+  /** The quickest way. */
+  use: TemplateLink;
   /** The same without the AI, if `use` goes through it. */
   byHand?: TemplateLink;
 };

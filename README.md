@@ -112,6 +112,11 @@ See any protein in 3D at <http://localhost:5173/tools/3d>, no account needed. Th
 gets the shapes itself from the Protein Data Bank in Europe (PDBe) and AlphaFold DB, and
 names from UniProt, so this puts no load on our server.
 
+## Compare the AI with your own run
+
+On the results of an AI plan, press **Do this step myself**, change what you like and run it.
+**Compare AI with my run** then shows both side by side, and which one goes in the report.
+
 ## Learn
 
 <http://localhost:5173/learn> teaches how a family tree is made, with a question at each

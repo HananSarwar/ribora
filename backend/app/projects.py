@@ -61,3 +61,13 @@ def _summarise(
         "planning": workflow is not None and workflow.origin == "ai" and count == 0,
         "steps": count,
     }
+
+
+def find_repetition(session: Session, project_id: uuid.UUID) -> uuid.UUID | None:
+    """The newest project in which the user did the same task again."""
+    return session.scalar(
+        select(Project.id)
+        .where(Project.repeats_id == project_id)
+        .order_by(Project.created_at.desc(), Project.id.desc())
+        .limit(1)
+    )

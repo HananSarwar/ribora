@@ -4,7 +4,7 @@ import type { Alignment, Tree } from "../api";
 import { type Node, parseNewick, rootInMiddle } from "../tree";
 import type { AlignedRow, Draft } from "./document";
 import { REFERENCES } from "./references";
-import { joinNames, startSentence } from "./sentences";
+import { joinNames, startSentence } from "../sentences";
 
 // As many letters as fit on one line, and lines as fit on half a page.
 const LETTERS_PER_LINE = 30;

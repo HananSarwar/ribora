@@ -6,7 +6,7 @@ import { writeComparisonReport } from "./comparisonReport";
 import { type Draft, makeDocument, type ReportChanges, writeByline } from "./document";
 import { REFERENCES } from "./references";
 import { writeSearchReport } from "./searchReport";
-import { joinNames } from "./sentences";
+import { joinNames } from "../sentences";
 
 const row = (species: string | null, aligned: string, name = "Insulin"): Row => ({
   sequence_id: `${species} ${name}`,

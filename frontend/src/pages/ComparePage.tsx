@@ -28,11 +28,10 @@ const ALIGNERS: { id: AlignerId; text: string }[] = [
   { id: "mafft", text: "Fast, also good for many sequences" },
 ];
 
-
 export function ComparePage() {
   const navigate = useNavigate();
   // "Do this step myself" on the Results screen brings a project along.
-  const { text, setText, error: loadError } = useSequenceText(EXAMPLE);
+  const { text, setText, error: loadError, projectId } = useSequenceText(EXAMPLE);
   const [tool, setTool] = useState<AlignerId>("clustalo");
   const [order, setOrder] = useState<Order>("given");
   const [starting, setStarting] = useState(false);
@@ -52,7 +51,12 @@ export function ComparePage() {
     setError(undefined);
     setStarting(true);
     try {
-      const project = await api.compare({ items, tool, order });
+      const project = await api.compare({
+        items,
+        tool,
+        order,
+        repeats_id: projectId ?? undefined,
+      });
       await navigate(`/projects/${project.id}/running`);
     } catch (failure) {
       setError((failure as Error).message);
@@ -73,6 +77,12 @@ export function ComparePage() {
         vivid
       />
       <Body>
+        {projectId && (
+          <p className="max-w-[75ch] rounded-[14px] bg-lrn-soft px-6 py-4 text-lg text-lrn-text">
+            Now it is your turn. Do the task again: keep the sequences or change them, and choose a
+            tool. Then you can compare your results with the first run.
+          </p>
+        )}
         <div className="flex flex-wrap items-start gap-7">
           <form
             onSubmit={start}

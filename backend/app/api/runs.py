@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
-from app import queue
+from app import projects, queue
 from app.alignments import ALIGNERS
 from app.api.deps import CurrentProject, SessionDep
 from app.api.projects import ProjectOut
@@ -44,6 +44,12 @@ class RunOut(BaseModel):
 class ResultsOut(BaseModel):
     project: ProjectOut
     status: str | None
+    # "ai" or "user". Null, like the status, when the project has nothing to run.
+    made_by: str | None
+    # The first run, if this project repeats one.
+    repeats_id: uuid.UUID | None
+    # The newest project that repeats this one.
+    repeated_by_id: uuid.UUID | None
     # Similar proteins that BLAST found.
     matches: RunOut | None
     alignment: RunOut | None
@@ -77,6 +83,9 @@ def get_results(project: CurrentProject, session: SessionDep) -> dict[str, Any]:
     return {
         "project": project,
         "status": workflow.status if workflow else None,
+        "made_by": workflow.origin if workflow else None,
+        "repeats_id": project.repeats_id,
+        "repeated_by_id": projects.find_repetition(session, project.id),
         "matches": matches,
         "alignment": next((done[tool] for tool in ALIGNERS if tool in done), None),
         "tree": done.get("fasttree"),

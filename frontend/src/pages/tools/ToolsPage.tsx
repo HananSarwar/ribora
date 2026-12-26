@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ComingSoonTag } from "../../components/ComingSoonTag";
 import { Body, Hero } from "../../components/Hero";
 import { IconTile } from "../../components/IconTile";
 import { DnaCalculator } from "./DnaCalculator";
@@ -57,10 +56,7 @@ const BUTTON = "button-outline glass min-h-11! px-3.5! text-[15px]";
 function ToolArticle({ job, text, give, get, tool, icon, tint, to, question }: ToolCard) {
   return (
     <article className="panel glass flex flex-col gap-2.5 p-5.5">
-      <div className="flex items-start justify-between">
-        <IconTile icon={icon} tint={tint} />
-        {!to && <ComingSoonTag />}
-      </div>
+      <IconTile icon={icon} tint={tint} />
       <h2 className="font-display text-[21px] leading-tight font-semibold">{job}</h2>
       <p className="flex-1 text-mut2">{text}</p>
       <dl className="text-[15px]">
@@ -75,23 +71,21 @@ function ToolArticle({ job, text, give, get, tool, icon, tint, to, question }: T
           </div>
         ))}
       </dl>
-      {to && (
-        <div className="flex flex-wrap gap-2">
-          <Link to={to} aria-label={`${job}, do it myself`} className={BUTTON}>
-            Do it myself
+      <div className="flex flex-wrap gap-2">
+        <Link to={to} aria-label={`${job}, do it myself`} className={BUTTON}>
+          Do it myself
+        </Link>
+        {question && (
+          <Link
+            to="/"
+            state={{ question }}
+            aria-label={`${job}, ask AI`}
+            className={`${BUTTON} border-ai! text-ai!`}
+          >
+            Ask AI
           </Link>
-          {question && (
-            <Link
-              to="/"
-              state={{ question }}
-              aria-label={`${job}, ask AI`}
-              className={`${BUTTON} border-ai! text-ai!`}
-            >
-              Ask AI
-            </Link>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </article>
   );
 }

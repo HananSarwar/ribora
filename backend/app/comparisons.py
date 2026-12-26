@@ -21,11 +21,13 @@ def start(
     title: str | None = None,
     tool_id: ToolId = "clustalo",
     order: Order = "given",
+    repeats: Project | None = None,
 ) -> Project:
     """Save the sequences in a new project and queue the work on them.
 
     Each item is a UniProt ID or a pasted (name, letters). Everything that can be
     checked without a tool is checked here, so the user hears about it at once.
+    `repeats` is a project with the same task, to compare the results with.
     """
     aligner.check_count(len(items))
     accessions = [uniprot.clean_accession(item) for item in items if isinstance(item, str)]
@@ -41,7 +43,14 @@ def start(
 
     # Until UniProt tells us the names, its IDs stand in for them.
     names = [item if isinstance(item, str) else item[0] for item in items]
-    project = Project(user_id=user_id, title=title or sequences.list_names(names))
+    if repeats and not title:
+        title = repeats.title if repeats.repeats_id else f"{repeats.title} (my run)"
+    project = Project(
+        user_id=user_id,
+        title=title or sequences.list_names(names),
+        # A repeated repetition still belongs to the first run.
+        repeats_id=(repeats.repeats_id or repeats.id) if repeats else None,
+    )
     session.add(project)
     session.flush()
     saved = iter(sequences.add_pasted(session, project.id, row) for row in pasted)

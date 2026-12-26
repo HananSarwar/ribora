@@ -150,6 +150,12 @@ export type Tree = Run<{ newick: string }>;
 export type Results = {
   project: Project;
   status: Status | null;
+  /** Null, like the status, when the project has nothing to run. */
+  made_by: "ai" | "user" | null;
+  /** The first run, if this project repeats one. */
+  repeats_id: string | null;
+  /** The newest project that repeats this one. */
+  repeated_by_id: string | null;
   matches: Run<Matches> | null;
   alignment: Alignment | null;
   tree: Tree | null;
@@ -237,8 +243,14 @@ export const api = {
   approve: (projectId: string, accessions: string[]) =>
     post<void>(`${projectPath(projectId)}/approve`, { accessions }),
   /** Queue a comparison in a new project. Follow it with `progress`. */
-  compare: (body: { items: Item[]; title?: string; tool?: AlignerId; order?: Order }) =>
-    post<Project>("/comparisons", body),
+  compare: (body: {
+    items: Item[];
+    title?: string;
+    tool?: AlignerId;
+    order?: Order;
+    /** The project that this one repeats. */
+    repeats_id?: string;
+  }) => post<Project>("/comparisons", body),
   /** Queue a search for similar proteins in a new project. Follow it with `progress`. */
   search: (item: Item) => post<Project>("/searches", item),
   /** What the user entered for a comparison or search. */

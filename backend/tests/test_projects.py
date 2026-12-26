@@ -92,3 +92,30 @@ def test_deleting_while_the_work_runs(api, session, uniprot, monkeypatch):
         # Does not raise: the worker goes on with the next workflow.
         worker.run_job(session, client, queue.claim(session, "tools"))
     assert session.scalar(select(func.count()).select_from(StepRun)) == 0
+
+
+def test_repeating_a_project(api, compare, stranger):
+    first = compare(*ITEMS)
+    first_id = first.split("/")[-1]
+    results = api.get(f"{first}/results").json()
+    assert (results["repeats_id"], results["repeated_by_id"]) == (None, None)
+    assert results["made_by"] == "user"
+
+    second = compare(*ITEMS, tool="mafft", repeats_id=first_id)
+    results = api.get(f"{second}/results").json()
+    assert results["repeats_id"] == first_id
+    assert results["project"]["title"] == "a, b and c (my run)"
+
+    # Doing it once more still compares with the first run.
+    third = compare(*ITEMS, repeats_id=second.split("/")[-1])
+    results = api.get(f"{third}/results").json()
+    assert results["repeats_id"] == first_id
+    assert results["project"]["title"] == "a, b and c (my run)"
+    newest = api.get(f"{first}/results").json()["repeated_by_id"]
+    assert newest in (second.split("/")[-1], third.split("/")[-1])
+
+    body = {"items": ITEMS, "repeats_id": first_id}
+    assert stranger.post("/comparisons", json=body).status_code == 404
+    # My own run stays when the first one goes.
+    assert api.delete(first).status_code == 204
+    assert api.get(f"{third}/results").json()["repeats_id"] is None
