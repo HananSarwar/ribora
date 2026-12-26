@@ -105,6 +105,10 @@ write UniProt IDs such as `P01308`, or mix the two.
 To find out what one sequence is, or to find its relatives, open
 <http://localhost:5173/tools/similar>.
 
+See any protein in 3D at <http://localhost:5173/tools/3d>, no account needed. The browser
+gets the shapes itself from the Protein Data Bank in Europe (PDBe) and AlphaFold DB, and
+names from UniProt, so this puts no load on our server.
+
 ## Accounts
 
 Everyone makes an account with an email and a password, and sees only their own

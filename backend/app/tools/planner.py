@@ -14,7 +14,7 @@ from app.tools.errors import ToolError, ToolUnavailable
 logger = logging.getLogger(__name__)
 
 # Part of the cache key. Change it whenever the instructions or the answer's shape change.
-VERSION = "2"
+VERSION = "3"
 MAX_PROTEINS = 12
 TIMEOUT_SECONDS = 40
 # The free plan allows only a few questions per minute. In a rush, waiting usually helps:
@@ -47,7 +47,8 @@ Pick MAFFT only if the user asks for it.
 A sequence in the question is replaced by a note such as [SEQUENCE of 110 letters], because \
 you do not need to read it.
 
-That is all Ribora can do today. It cannot show 3D structures or predict anything.
+That is all a plan can do today. It cannot predict anything. It cannot show a protein in 3D \
+either, but the "See a protein in 3D" page under Tools can, so send people there for that.
 
 If the question fits a comparison, set "answer" to "compare":
 - List the proteins to compare. The first one is the reference that the others are compared \

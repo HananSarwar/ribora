@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { finishedLength, fullLength } from "../../lib/alignment";
 import { UniprotLink } from "../../components/UniprotLink";
 import { StepTitle, Table } from "../../components/Table";
@@ -10,7 +12,7 @@ export function Sequences({ comparison: { rows, names } }: { comparison: Compari
       <StepTitle>Sequences we used</StepTitle>
       <Table
         label="Sequences used"
-        head={[rows.every(({ species }) => species) ? "Species" : "Name", "UniProt ID", "Length"]}
+        head={[rows.every(({ species }) => species) ? "Species" : "Name", "UniProt ID", "Length", "Shape"]}
         rows={rows.map((row, i) => ({
           key: row.sequence_id,
           cells: [
@@ -21,6 +23,15 @@ export function Sequences({ comparison: { rows, names } }: { comparison: Compari
               "Your own"
             ),
             `${finishedLength(row)} letters`,
+            row.accession && (
+              <Link
+                to={`/tools/3d/${row.accession}`}
+                aria-label={`See ${names[i]} in 3D`}
+                className="text-me underline underline-offset-3"
+              >
+                See in 3D
+              </Link>
+            ),
           ],
         }))}
       />

@@ -34,6 +34,7 @@ export const TEMPLATE_CARDS: Card[] = [
     tint: TINTS.blue,
   },
   {
+    to: "/tools/3d",
     title: "Explore a protein in 3D",
     text: "2 steps: find the protein, then open it.",
     icon: ICONS.cube,
@@ -64,6 +65,7 @@ export const TOOL_CARDS: Card[] = [
     tint: TINTS.sky,
   },
   {
+    to: "/tools/3d",
     title: "See a protein in 3D",
     text: "Turn it around in your browser.",
     icon: ICONS.cube,

@@ -56,10 +56,11 @@ export const TEMPLATES: Template[] = [
     kind: "Protein",
     name: "Explore a protein in 3D",
     text: "Turn a protein around and find its parts.",
-    steps: ["Find the protein (PDB or AlphaFold DB)", "Open it in 3D (Mol*)"],
+    steps: ["Find the protein (PDB or AlphaFold DB)", "Open it in 3D (3Dmol.js)"],
     need: "A protein name or ID",
     icon: ICONS.cube,
     tint: TINTS.indigo,
+    use: { to: "/tools/3d" },
   },
   {
     kind: "Evolution",

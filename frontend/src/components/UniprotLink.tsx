@@ -1,3 +1,4 @@
+/** A UniProt ID that opens its entry. */
 export function UniprotLink({ accession }: { accession: string }) {
   return (
     <a

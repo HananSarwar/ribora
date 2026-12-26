@@ -63,9 +63,10 @@ export const TOOL_CARDS: ToolCard[] = [
     text: "Turn it, zoom in and colour its parts.",
     give: "a protein name or ID",
     get: "a 3D view in your browser",
-    tool: "Mol* with PDB and AlphaFold DB",
+    tool: "3Dmol.js with PDB and AlphaFold DB",
     icon: ICONS.cube,
     tint: TINTS.indigo,
+    to: "/tools/3d",
   },
   {
     job: "Write a report",

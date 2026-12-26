@@ -19,7 +19,7 @@ export function Table({
         <thead className="bg-soft text-[15px] text-mut2">
           <tr>
             {head.map((name) => (
-              <th key={name} scope="col" className="w-1/3 px-4 py-3 font-semibold">
+              <th key={name} scope="col" style={{ width: `${100 / head.length}%` }} className="px-4 py-3 font-semibold">
                 {name}
               </th>
             ))}
