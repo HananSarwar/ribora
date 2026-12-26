@@ -169,7 +169,9 @@ def uniprot():
 @pytest.fixture(autouse=True)
 def quick_passwords(monkeypatch):
     """Real password checks are slow on purpose. Tests do not need that."""
-    monkeypatch.setattr(accounts, "_hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1))
+    monkeypatch.setattr(
+        accounts, "_hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    )
 
 
 @pytest.fixture
