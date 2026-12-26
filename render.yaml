@@ -1,0 +1,15 @@
+# Render reads this file to set the site up. See "Put it online" in README.md.
+services:
+  - type: web
+    name: ribora
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      # Render asks for these two. They are never saved in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: SITE_PASSWORD
+        sync: false

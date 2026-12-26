@@ -11,6 +11,8 @@ the right bioinformatics tools, shows you the plan, and runs it once you approve
 | `backend/app/models.py` | Database tables |
 | `backend/migrations/` | Changes to the tables, in order |
 | `frontend/` | React app |
+| `Dockerfile` | Builds the backend, and the whole site for hosting |
+| `render.yaml` | Settings for Render |
 
 ## Run it
 
@@ -40,7 +42,26 @@ PostgreSQL keeps the password it was first started with. To change it later, run
 Open <http://localhost:5173/tools/compare>. Paste sequences with a name above each,
 write UniProt IDs such as `P01308`, or mix the two.
 
-There is no login yet: everyone shares one demo user. Do not put this version online.
+There is no login yet: everyone who can open the site shares one demo user and sees
+the same projects.
+
+## Put it online
+
+The site runs on [Render](https://render.com), with its database on
+[Neon](https://neon.com). Both have free plans. One password protects the whole site
+until there is a login.
+
+1. On Neon, create a project in Singapore. Press **Connect**, turn **Connection
+   pooling** off and copy the connection string.
+2. On Render, choose **New > Blueprint** and connect this repository. Render reads
+   `render.yaml` and asks for two values:
+   - `DATABASE_URL`: the connection string from Neon
+   - `SITE_PASSWORD`: a new password of at least 12 characters, for your testers
+3. Open the address Render shows. The browser asks for a user name and a password.
+   Any user name works.
+
+Every push to `main` puts the new version online. On the free plan the site sleeps
+after 15 minutes without visitors, and waking up takes about a minute.
 
 ## Look at the tables
 

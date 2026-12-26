@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     database_url: str
+    # Only used online, where one password protects the whole site.
+    site_password: str = ""
 
 
 @lru_cache
