@@ -6,7 +6,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as NoFreeConnection
 
 from app.accounts import AccountError
-from app.api import accounts, comparisons, health, plans, projects, runs, searches
+from app.api import accounts, comparisons, health, history, plans, projects, runs, searches
 from app.tools.errors import ToolError
 
 logger = logging.getLogger(__name__)
@@ -15,6 +15,7 @@ app = FastAPI(title="Ribora API")
 app.include_router(health.router)
 app.include_router(accounts.router)
 app.include_router(projects.router)
+app.include_router(history.router)
 app.include_router(runs.router)
 app.include_router(comparisons.router)
 app.include_router(plans.router)

@@ -13,6 +13,10 @@ export type Row = {
 export type AlignerId = "clustalo" | "mafft";
 export type ToolId = "uniprot" | "blast" | AlignerId | "fasttree";
 
+export function isAligner(tool: string): tool is AlignerId {
+  return tool === "clustalo" || tool === "mafft";
+}
+
 /** "given" keeps the order, "similar" sorts by likeness to the first. */
 export type Order = "given" | "similar";
 
@@ -40,6 +44,29 @@ export type ProjectSummary = Project & {
   planning: boolean;
   steps: number;
 };
+
+/** Something that ran. */
+export type HistoryEvent = {
+  id: string;
+  project_id: string;
+  project_title: string;
+  /** "planner" is the AI making a plan. */
+  tool_id: ToolId | "planner";
+  tool_version: string | null;
+  run_by: "ai" | "user";
+  status: "done" | "failed";
+  error: string | null;
+  finished_at: string;
+  /** How many sequences or matches it was about. */
+  count: number | null;
+  /** What the user asked, if the AI made a plan. */
+  question: string | null;
+  order: Order | null;
+  /** Whether UniProt told about matches. Otherwise it gave sequences. */
+  is_facts: boolean;
+};
+
+export type HistoryFilter = "all" | "ai" | "user" | "failed";
 
 export type Progress = {
   project: Project;
@@ -177,6 +204,14 @@ const send = <T>(method: "POST" | "PATCH" | "DELETE", path: string, body: unknow
 const post = <T>(path: string, body?: unknown) => send<T>("POST", path, body);
 const projectPath = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
 
+type Page = { limit: number; after?: string };
+
+function query({ limit, after, ...others }: Page & { show?: string }) {
+  const values = new URLSearchParams({ ...others, limit: String(limit) });
+  if (after) values.set("after", after);
+  return values;
+}
+
 export const api = {
   /** Who is logged in, or null. */
   account: () => get<Account | null>("/account"),
@@ -185,8 +220,9 @@ export const api = {
   logIn: (details: { email: string; password: string }) => post<Account>("/login", details),
   logOut: () => post<void>("/logout"),
   /** The newest projects, or the ones that come after a given project. */
-  projects: ({ limit, after }: { limit: number; after?: string }) =>
-    get<ProjectSummary[]>(`/projects?limit=${limit}${after ? `&after=${after}` : ""}`),
+  projects: (page: Page) => get<ProjectSummary[]>(`/projects?${query(page)}`),
+  /** What ran, newest first, in pages like the projects. */
+  history: (page: Page & { show: HistoryFilter }) => get<HistoryEvent[]>(`/history?${query(page)}`),
   renameProject: (projectId: string, title: string) =>
     send<Project>("PATCH", projectPath(projectId), { title }),
   deleteProject: (projectId: string) => send<void>("DELETE", projectPath(projectId)),

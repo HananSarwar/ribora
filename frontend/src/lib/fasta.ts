@@ -1,4 +1,5 @@
 import type { Item } from "./api";
+import { cleanDna } from "./dna";
 
 /** The server has the same limit. */
 const MAX_LETTERS = 1500;
@@ -82,6 +83,24 @@ export function read(text: string, limits: { fewest: number; most: number }): Re
       "accession" in entry ? entry : { ...entry, name: readName(entry.name) },
     ),
   };
+}
+
+type DnaReading = Reading & { sequences: { name: string; dna: string }[] };
+
+/** Like `read`, for one or more DNA sequences. Protein letters and IDs are a problem. */
+export function readDna(text: string): DnaReading {
+  const reading = read(text, { fewest: 1, most: 20 });
+  const sequences: DnaReading["sequences"] = [];
+  for (const item of reading.items) {
+    const [name, dna] =
+      "accession" in item ? [item.accession, null] : [item.name, cleanDna(item.residues)];
+    if (!dna) {
+      const problem = `${shorten(name)} is not DNA. Use only A, T, G and C.`;
+      return { items: [], sequences: [], problem };
+    }
+    sequences.push({ name, dna });
+  }
+  return { ...reading, sequences };
 }
 
 /** The opposite of `read`. */

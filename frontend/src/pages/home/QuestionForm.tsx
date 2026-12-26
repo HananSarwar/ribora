@@ -13,7 +13,7 @@ export function QuestionForm() {
   const { account } = useAccount();
   // Set by "Change my question" and by the templates.
   const { state, key } = useLocation() as { state: { question?: string } | null; key: string };
-  const [question, setQuestion] = useState(state?.question ?? EXAMPLES[0]!.question);
+  const [question, setQuestion] = useState(state?.question ?? EXAMPLES.insulin.question);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -80,7 +80,7 @@ export function QuestionForm() {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[15px] text-mut2">Try:</span>
-        {EXAMPLES.map((example) => (
+        {Object.values(EXAMPLES).map((example) => (
           <button
             key={example.label}
             type="button"

@@ -1,36 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { Body, Hero } from "../../components/Hero";
 import { api, type ProjectSummary } from "../../lib/api";
+import { usePages } from "../../lib/usePages";
 import { DeleteDialog } from "./DeleteDialog";
 import { ProjectTable } from "./ProjectTable";
 import { RenameDialog } from "./RenameDialog";
 
-const PER_PAGE = 20;
-
 type Change = { kind: "rename" | "delete"; project: ProjectSummary };
 
 export function ProjectsPage() {
-  const [projects, setProjects] = useState<ProjectSummary[]>();
-  const [hasMore, setHasMore] = useState(false);
-  const [error, setError] = useState<string>();
+  const { items: projects, setItems: setProjects, hasMore, loadMore, error } = usePages(api.projects);
   const [change, setChange] = useState<Change>();
-
-  const loadMore = useCallback(async (after?: string) => {
-    setError(undefined);
-    try {
-      const page = await api.projects({ limit: PER_PAGE, after });
-      setProjects((shown = []) => (after ? [...shown, ...page] : page));
-      setHasMore(page.length === PER_PAGE);
-    } catch (problem) {
-      setError((problem as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadMore();
-  }, [loadMore]);
 
   const close = () => setChange(undefined);
   return (
@@ -68,7 +50,7 @@ export function ProjectsPage() {
         {hasMore && (
           <button
             type="button"
-            onClick={() => loadMore(projects!.at(-1)!.id)}
+            onClick={loadMore}
             className="button-outline glass self-start"
           >
             Show more

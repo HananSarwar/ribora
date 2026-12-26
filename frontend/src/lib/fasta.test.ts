@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { read as readWithin, write } from "./fasta";
+import { read as readWithin, readDna, write } from "./fasta";
 
 const read = (text: string) => readWithin(text, { fewest: 2, most: 20 });
 
@@ -58,4 +58,14 @@ test("a search takes exactly one sequence", () => {
   const one = (text: string) => readWithin(text, { fewest: 1, most: 1 });
   expect(one("P01308").items).toEqual([{ accession: "P01308" }]);
   expect(one("P01308\nP01315").problem).toBe("These are 2 sequences. The most we can take is 1.");
+});
+
+test("DNA only", () => {
+  expect(readDna(">a\natg\n>b\nGGC").sequences).toEqual([
+    { name: "a", dna: "ATG" },
+    { name: "b", dna: "GGC" },
+  ]);
+  expect(readDna(">a\nATG\n>b\nMALW").problem).toBe("b is not DNA. Use only A, T, G and C.");
+  expect(readDna(">a\nATG\nP01308").problem).toBe("P01308 is not DNA. Use only A, T, G and C.");
+  expect(readDna("").problem).toBe("Paste your sequences, or press Use example.");
 });

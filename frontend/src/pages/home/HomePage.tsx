@@ -1,7 +1,7 @@
 import { Body, Breadcrumb, HeroBackground, HomeCells } from "../../components/Hero";
 import { type Card, LinkCard } from "../../components/LinkCard";
 import { useAccount } from "../../lib/account";
-import { TEMPLATES, TOOLS } from "./cards";
+import { TEMPLATE_CARDS, TOOL_CARDS } from "./cards";
 import { LatestProject } from "./LatestProject";
 import { QuestionForm } from "./QuestionForm";
 import { Section } from "./Section";
@@ -31,10 +31,10 @@ export function HomePage() {
       <Body>
         {account && <LatestProject />}
         <Section title="Start from a ready template" more={{ to: "/templates", label: "See all templates" }}>
-          <Cards cards={TEMPLATES} minWidth="280px" />
+          <Cards cards={TEMPLATE_CARDS} minWidth="280px" />
         </Section>
         <Section title="Or do it yourself" more={{ to: "/tools", label: "See all tools" }}>
-          <Cards cards={TOOLS} minWidth="230px" />
+          <Cards cards={TOOL_CARDS} minWidth="230px" />
         </Section>
       </Body>
     </>

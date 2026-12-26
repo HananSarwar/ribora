@@ -11,13 +11,15 @@ export function Layout() {
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark",
   );
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => localStorage.setItem(THEME_KEY, theme), [theme]);
   useEffect(() => {
+    // A screen scrolls to its own #part.
+    if (hash) return;
     // New browsers return a promise here, which an effect must not return.
     void window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return (
     <div data-theme={theme} className="page font-sans text-base leading-normal">

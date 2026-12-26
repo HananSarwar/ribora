@@ -114,7 +114,7 @@ def test_logins_run_out(guest, session):
 
 def test_guests_can_do_nothing_else(guest):
     project = "/projects/00000000-0000-0000-0000-000000000000"
-    requests = [("GET", "/projects"), ("DELETE", project), ("PATCH", project)]
+    requests = [("GET", "/projects"), ("GET", "/history"), ("DELETE", project), ("PATCH", project)]
     requests += [("POST", path) for path in ("/questions", "/comparisons", "/searches")]
     requests += [("GET", f"{project}/{what}") for what in ("progress", "results", "items", "plan")]
     requests += [("POST", f"{project}/{what}") for what in ("stop", "retry", "approve")]

@@ -1,81 +1,72 @@
 import type { Card } from "../../components/LinkCard";
+import { ICONS, TINTS } from "../../lib/icons";
 
-const TREE = "M3 18h9M12 9v18M12 9h20M12 27h9M21 21v11M21 21h11M21 32h11";
-const SEARCH = "M25 15a10 10 0 1 1-20 0 10 10 0 0 1 20 0M23 23l9 9M10 15h10M15 10v10";
-const CUBE = "M18 3 31 10v15L18 33 5 25V10zM5 10l13 8 13-8M18 18v15";
-const LINES = "M4 9h12M21 9h11M4 18h28M4 27h7M16 27h16";
-const DARK = "#031427";
-
-export const EXAMPLES = [
-  {
+/** Questions to try. `label` is what the button says. */
+export const EXAMPLES = {
+  insulin: {
     label: "Compare insulin in mammals",
     question: "Compare human insulin with other mammals and draw a family tree.",
   },
-  {
+  haemoglobin: {
     label: "Insaan aur gorilla",
     question: "Insaan, chimpanzee aur gorilla ka haemoglobin alpha compare karo.",
   },
-  {
+  identify: {
     label: "Yeh sequence kis ka hai?",
     question: "Yeh sequence kis protein ka hai aur kis species se hai?\nFVSRHLCGSNLVETLYSVCQDDGFFYIPKD",
   },
-];
+};
 
-export const TEMPLATES: Card[] = [
+export const TEMPLATE_CARDS: Card[] = [
   {
     to: "/",
-    state: { question: EXAMPLES[0]!.question },
+    state: { question: EXAMPLES.insulin.question },
     title: "Compare one protein across animals",
     text: "3 steps: find, line up, draw a tree.",
-    icon: TREE,
-    colours: ["#35E0F0", "#3B9DFF"],
-    iconColour: DARK,
+    icon: ICONS.tree,
+    tint: TINTS.cyan,
   },
   {
     to: "/tools/similar",
     title: "Identify an unknown sequence",
     text: "2 steps: search for matches, then read the facts.",
-    icon: SEARCH,
-    colours: ["#2F7BFF", "#1746C7"],
+    icon: ICONS.question,
+    tint: TINTS.blue,
   },
   {
-    to: "/templates",
     title: "Explore a protein in 3D",
     text: "2 steps: find the protein, then open it.",
-    icon: CUBE,
-    colours: ["#3D5BFF", "#1B3FB5"],
+    icon: ICONS.cube,
+    tint: TINTS.indigo,
   },
 ];
 
-export const TOOLS: Card[] = [
+export const TOOL_CARDS: Card[] = [
   {
     to: "/tools/similar",
     title: "Find similar sequences",
     text: "Start with one sequence and get its relatives.",
-    icon: SEARCH,
-    colours: ["#1B62E0", "#0A7FA6"],
+    icon: ICONS.matches,
+    tint: TINTS.teal,
   },
   {
     to: "/tools/compare",
     title: "Compare sequences",
     text: "Line them up and spot the differences.",
-    icon: LINES,
-    colours: ["#35E0F0", "#3B9DFF"],
-    iconColour: DARK,
+    icon: ICONS.lines,
+    tint: TINTS.cyan,
   },
   {
     to: "/tools/compare",
     title: "Draw a family tree",
     text: "See which species are closest.",
-    icon: TREE,
-    colours: ["#6CB8FF", "#35C7F0"],
-    iconColour: DARK,
+    icon: ICONS.tree,
+    tint: TINTS.sky,
   },
   {
-    to: "/tools",
     title: "See a protein in 3D",
     text: "Turn it around in your browser.",
-    icon: CUBE,
-    colours: ["#3D5BFF", "#1B3FB5"],
+    icon: ICONS.cube,
+    tint: TINTS.indigo,
   },
 ];

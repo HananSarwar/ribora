@@ -15,6 +15,10 @@ import { LogInPage } from "./pages/account/LogInPage";
 import { SignUpPage } from "./pages/account/SignUpPage";
 import { ComingSoon } from "./pages/ComingSoon";
 import { ComparePage } from "./pages/ComparePage";
+import { GcPage } from "./pages/tools/GcPage";
+import { ToolsPage } from "./pages/tools/ToolsPage";
+import { TemplatesPage } from "./pages/templates/TemplatesPage";
+import { HistoryPage } from "./pages/history/HistoryPage";
 import { HomePage } from "./pages/home/HomePage";
 import { PlanPage } from "./pages/plan/PlanPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
@@ -29,11 +33,15 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
+            <Route path="templates" element={<TemplatesPage />} />
+            <Route path="tools" element={<ToolsPage />} />
+            <Route path="tools/gc" element={<GcPage />} />
             <Route path="login" element={<LogInPage />} />
             <Route path="signup" element={<SignUpPage />} />
             <Route element={<RequireAccount />}>
               <Route path="tools/compare" element={<ComparePage />} />
               <Route path="tools/similar" element={<SimilarPage />} />
+              <Route path="history" element={<HistoryPage />} />
               <Route path="projects" element={<ProjectsPage />} />
               <Route path="projects/:projectId" element={<ResultsPage />} />
               <Route path="projects/:projectId/plan" element={<PlanPage />} />
