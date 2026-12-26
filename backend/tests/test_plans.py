@@ -1,8 +1,9 @@
 import json
 
-import anthropic
 import httpx2
 import pytest
+from google import genai
+from google.genai import types
 from sqlalchemy import select, text
 
 from app.config import get_settings
@@ -41,13 +42,16 @@ PLAN = {
 CANNOT = PLAN | {"answer": "cannot", "message": "Ask me about proteins.", "proteins": []}
 
 
-class FakeClaude:
-    """Answers like the Claude API."""
+class FakeGemini:
+    """Answers like the Gemini API."""
 
     def __init__(self):
         self.plan = PLAN
-        self.stop_reason = "end_turn"
+        self.finish_reason = "STOP"
+        # An exception, or a status code and a reason.
         self.error = None
+        # Set when the question itself is refused.
+        self.blocked = False
         self.requests = []
 
     def __call__(self, request):
@@ -55,35 +59,32 @@ class FakeClaude:
         if isinstance(self.error, Exception):
             raise self.error
         if self.error:
-            body = {"type": "error", "error": {"type": "error", "message": "No"}}
-            return httpx2.Response(self.error, json=body)
-        reply = self.plan if isinstance(self.plan, str) else json.dumps(self.plan)
-        return httpx2.Response(
-            200,
-            json={
-                "id": "msg_1",
-                "type": "message",
-                "role": "assistant",
-                "model": planner.MODEL,
-                "content": [{"type": "text", "text": reply}] if reply else [],
-                "stop_reason": self.stop_reason,
-                "stop_sequence": None,
-                "usage": {"input_tokens": 1000, "output_tokens": 300},
-            },
-        )
+            code, reason = self.error
+            body = {"error": {"code": code, "message": "No", "details": [{"reason": reason}]}}
+            return httpx2.Response(code, json=body)
+        usage = {"promptTokenCount": 1000, "candidatesTokenCount": 250, "thoughtsTokenCount": 50}
+        if self.blocked:
+            body = {"promptFeedback": {"blockReason": "SAFETY"}, "usageMetadata": usage}
+            return httpx2.Response(200, json=body)
+        text = self.plan if isinstance(self.plan, str) else json.dumps(self.plan)
+        candidate = {
+            "content": {"role": "model", "parts": [{"text": text}] if text else []},
+            "finishReason": self.finish_reason,
+        }
+        return httpx2.Response(200, json={"candidates": [candidate], "usageMetadata": usage})
 
 
 @pytest.fixture
-def claude(monkeypatch):
-    fake = FakeClaude()
+def gemini(monkeypatch):
+    fake = FakeGemini()
 
     def make_client(api_key, base_url):
-        transport = httpx2.MockTransport(fake)
-        http_client = anthropic.DefaultHttpxClient(transport=transport)
-        return anthropic.Anthropic(api_key=api_key, http_client=http_client, max_retries=0)
+        http_client = httpx2.Client(transport=httpx2.MockTransport(fake))
+        options = types.HttpOptions(base_url=base_url, httpx_client=http_client)
+        return genai.Client(api_key=api_key, http_options=options)
 
     monkeypatch.setattr(planner, "make_client", make_client)
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "test")
     return fake
 
 
@@ -117,7 +118,7 @@ def approve(api, project, *accessions):
     return api.post(f"{project}/approve", json={"accessions": accessions})
 
 
-def test_from_question_to_results(api, ask, work, claude):
+def test_from_question_to_results(api, ask, work, gemini):
     project = ask()
     answer = api.get(f"{project}/plan").json()
     assert (answer["question"], answer["status"]) == (QUESTION, "draft")
@@ -159,7 +160,7 @@ def test_from_question_to_results(api, ask, work, claude):
         (["P01308", "Q99999"], "not in the plan"),
     ],
 )
-def test_choices_that_do_not_fit_the_plan(api, ask, claude, accessions, message):
+def test_choices_that_do_not_fit_the_plan(api, ask, gemini, accessions, message):
     project = ask()
     response = approve(api, project, *accessions)
     assert response.status_code == 422
@@ -167,21 +168,21 @@ def test_choices_that_do_not_fit_the_plan(api, ask, claude, accessions, message)
     assert api.get(f"{project}/plan").json()["status"] == "draft"
 
 
-def test_two_proteins_or_no_wish_for_a_tree(api, ask, work, claude):
+def test_two_proteins_or_no_wish_for_a_tree(api, ask, work, gemini):
     project = ask()
     approve(api, project, "P01308", "P01317")
     steps = api.get(f"{project}/progress").json()["steps"]
     assert [step["tool_id"] for step in steps] == ["uniprot", "clustalo"]
 
-    claude.plan = PLAN | {"draw_tree": False, "aligner": "mafft"}
+    gemini.plan = PLAN | {"draw_tree": False, "aligner": "mafft"}
     project = ask("Without a tree please")
     approve(api, project, "P01308", "P01317", "P01326")
     steps = api.get(f"{project}/progress").json()["steps"]
     assert [step["tool_id"] for step in steps] == ["uniprot", "mafft"]
 
 
-def test_a_question_we_cannot_plan(api, ask, claude):
-    claude.plan = CANNOT
+def test_a_question_we_cannot_plan(api, ask, gemini):
+    gemini.plan = CANNOT
     project = ask("What is the weather?")
     answer = api.get(f"{project}/plan").json()
     assert (answer["plan"]["possible"], answer["plan"]["message"]) == (
@@ -191,92 +192,96 @@ def test_a_question_we_cannot_plan(api, ask, claude):
     assert approve(api, project).status_code == 422
 
 
-def test_what_we_send(ask, claude):
+def test_what_we_send(ask, gemini):
     ask()
-    request = claude.requests[0]
-    assert request["messages"] == [{"role": "user", "content": QUESTION}]
-    assert request["output_config"]["format"]["type"] == "json_schema"
-    assert request["output_config"]["effort"] == "low"
+    request = gemini.requests[0]
+    assert request["contents"][0]["parts"] == [{"text": QUESTION}]
+    config = request["generationConfig"]
+    assert config["responseJsonSchema"]["properties"]["answer"]["enum"] == ["plan", "cannot"]
+    assert config["thinkingConfig"] == {"thinking_level": "LOW"}
 
 
-def test_the_same_question_is_paid_once(ask, claude, session):
+def test_the_same_question_is_asked_once(ask, gemini, session):
     ask("Compare insulin")
     ask("  compare   INSULIN ")
-    assert len(claude.requests) == 1
+    assert len(gemini.requests) == 1
     call = session.scalars(select(AiCall)).one()
     assert (call.input_tokens, call.output_tokens) == (1000, 300)
 
 
-def test_practice_answers_are_not_used_for_the_real_ai(ask, claude, monkeypatch):
-    for address in ("http://practice-ai:9000", "https://api.anthropic.com"):
-        monkeypatch.setattr(get_settings(), "anthropic_base_url", address)
+def test_practice_answers_are_not_used_for_the_real_ai(ask, gemini, monkeypatch):
+    for address in ("http://practice-ai:9000", "https://generativelanguage.googleapis.com"):
+        monkeypatch.setattr(get_settings(), "gemini_base_url", address)
         ask()
-    assert len(claude.requests) == 2
+    assert len(gemini.requests) == 2
 
 
-def test_the_daily_limit(api, ask, claude, session, monkeypatch):
+def test_the_daily_limit(api, ask, gemini, session, monkeypatch):
     monkeypatch.setattr(get_settings(), "ai_calls_per_day", 1)
     ask("First")
     project = ask("Second")
     assert "enough questions for today" in api.get(f"{project}/plan").json()["error"]
-    assert len(claude.requests) == 1
+    assert len(gemini.requests) == 1
 
     session.execute(text("UPDATE ai_calls SET created_at = now() - interval '2 days'"))
     assert api.get(f"{ask('Third')}/plan").json()["status"] == "draft"
 
 
-def test_without_a_key(api, ask, claude, monkeypatch):
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", "")
+def test_without_a_key(api, ask, gemini, monkeypatch):
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "")
     assert "not set up yet" in api.get(f"{ask()}/plan").json()["error"]
-    assert claude.requests == []
+    assert gemini.requests == []
 
 
 @pytest.mark.parametrize(
     ("error", "message"),
     [
-        (401, "not set up correctly"),
-        (403, "not set up correctly"),
-        (400, "does not work right now"),
-        (402, "does not work right now"),
-        (429, "busy"),
-        (500, "busy"),
-        (529, "busy"),
+        ((400, "API_KEY_INVALID"), "not set up correctly"),
+        ((403, "PERMISSION_DENIED"), "not set up correctly"),
+        ((400, "SOMETHING_ELSE"), "does not work right now"),
+        ((404, "NO_SUCH_MODEL"), "does not work right now"),
+        ((429, "RATE_LIMIT_EXCEEDED"), "busy"),
+        ((503, "OVERLOADED"), "busy"),
         (httpx2.ConnectError("gone"), "could not reach"),
         (httpx2.ReadTimeout("slow"), "could not reach"),
     ],
 )
-def test_problems_with_claude(api, ask, claude, error, message):
-    claude.error = error
+def test_problems_with_gemini(api, ask, gemini, error, message):
+    gemini.error = error
     answer = api.get(f"{ask()}/plan").json()
     assert (answer["status"], answer["plan"]) == ("failed", None)
     assert message in answer["error"]
 
 
 @pytest.mark.parametrize(
-    ("stop_reason", "plan", "message"),
+    ("finish_reason", "plan", "message"),
     [
-        ("refusal", "", "cannot help with this"),
-        ("max_tokens", '{"answer": "pl', "could not read"),
-        ("schema_enforcement_failed", "", "could not read"),
-        ("end_turn", '{"answer": "maybe"}', "could not read"),
-        ("end_turn", "", "could not read"),
+        ("SAFETY", "", "cannot help with this"),
+        ("MAX_TOKENS", '{"answer": "pl', "could not read"),
+        ("STOP", '{"answer": "maybe"}', "could not read"),
+        ("STOP", "", "could not read"),
     ],
 )
-def test_answers_without_a_plan(api, ask, claude, stop_reason, plan, message):
-    claude.stop_reason, claude.plan = stop_reason, plan
+def test_answers_without_a_plan(api, ask, gemini, finish_reason, plan, message):
+    gemini.finish_reason, gemini.plan = finish_reason, plan
     assert message in api.get(f"{ask()}/plan").json()["error"]
 
 
-def test_a_failed_plan_can_be_retried(api, ask, work, claude):
-    claude.error = 529
+def test_a_question_that_is_refused(api, ask, gemini):
+    gemini.blocked = True
+    assert "cannot help with this" in api.get(f"{ask()}/plan").json()["error"]
+
+
+def test_a_failed_plan_can_be_retried(api, ask, work, gemini):
+    gemini.error = (503, "OVERLOADED")
     project = ask()
-    claude.error = None
+    gemini.error = None
     api.post(f"{project}/retry")
     work()
     assert api.get(f"{project}/plan").json()["status"] == "draft"
 
 
-def test_not_enough_proteins_in_uniprot(api, ask, claude, uniprot):
+def test_not_enough_proteins_in_uniprot(api, ask, gemini, uniprot):
     del uniprot.found["Bos taurus"], uniprot.found["Mus musculus"], uniprot.found["Sus scrofa"]
     assert "does not have enough" in api.get(f"{ask()}/plan").json()["error"]
 

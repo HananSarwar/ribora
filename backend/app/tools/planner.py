@@ -1,21 +1,34 @@
-"""Claude turns a question into a plan. It never sees or writes results."""
+"""Gemini turns a question into a plan. It never sees or writes results."""
 
 import logging
 from dataclasses import dataclass
 from typing import Literal
 
-import anthropic
+import httpx2
+from google import genai
+from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 
 from app.tools.errors import ToolError, ToolUnavailable
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-opus-5-6"
 # Part of the cache key. Change it whenever the instructions or the answer's shape change.
 VERSION = "1"
 MAX_PROTEINS = 12
-TIMEOUT_SECONDS = 90
+TIMEOUT_SECONDS = 40
+# The free plan allows only a few questions per minute. In a rush, waiting usually helps:
+# 5, 10 and then 20 seconds.
+RETRY = types.HttpRetryOptions(attempts=4, initial_delay=5, exp_base=2, max_delay=20)
+
+# Reasons to stop that mean "I do not want to answer this".
+DECLINED = {
+    types.FinishReason.SAFETY,
+    types.FinishReason.RECITATION,
+    types.FinishReason.BLOCKLIST,
+    types.FinishReason.PROHIBITED_CONTENT,
+    types.FinishReason.SPII,
+}
 
 INSTRUCTIONS = f"""\
 You plan small comparisons of proteins for Ribora, a biology website for students. The user \
@@ -76,47 +89,60 @@ class Answer:
     output_tokens: int
 
 
-def make_client(api_key: str, base_url: str) -> anthropic.Anthropic:
-    return anthropic.Anthropic(
-        api_key=api_key, base_url=base_url, timeout=TIMEOUT_SECONDS, max_retries=1
+def make_client(api_key: str, base_url: str) -> genai.Client:
+    options = types.HttpOptions(
+        base_url=base_url,
+        timeout=TIMEOUT_SECONDS * 1000,  # Google counts in milliseconds.
+        retry_options=RETRY,
+    )
+    return genai.Client(api_key=api_key, http_options=options)
+
+
+def plan(client: genai.Client, model: str, question: str) -> Answer:
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=question,
+            config=types.GenerateContentConfig(
+                system_instruction=INSTRUCTIONS,
+                response_mime_type="application/json",
+                response_json_schema=Draft.model_json_schema(),
+                # Planning is a small task. More thinking takes longer.
+                thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
+                max_output_tokens=8000,
+            ),
+        )
+    except errors.APIError as error:
+        raise _explain(error) from error
+    except httpx2.RequestError as error:
+        raise ToolUnavailable("We could not reach the AI. Please try again in a minute.") from error
+
+    reason = response.candidates[0].finish_reason if response.candidates else None
+    blocked = response.prompt_feedback and response.prompt_feedback.block_reason
+    if blocked or reason in DECLINED:
+        raise ToolError("The AI cannot help with this question. Please ask something else.")
+    try:
+        # Without any text this is empty, which is no valid plan either.
+        draft = Draft.model_validate_json(response.text or "")
+    except ValidationError as error:
+        logger.warning("Unusable plan, finish reason %s", reason)
+        raise ToolError("The AI sent an answer we could not read. Please try again.") from error
+    usage = response.usage_metadata
+    return Answer(
+        draft,
+        input_tokens=usage.prompt_token_count or 0,
+        output_tokens=(usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),
     )
 
 
-def plan(client: anthropic.Anthropic, question: str) -> Answer:
-    busy = "The AI is busy right now. Please try again in a minute."
-    unreadable = "The AI sent an answer we could not read. Please try again."
-    try:
-        response = client.beta.messages.parse(
-            model=MODEL,
-            max_tokens=8000,
-            system=INSTRUCTIONS,
-            messages=[{"role": "user", "content": question}],
-            output_format=Draft,
-            # Planning is a small task. More effort costs more and takes longer.
-            output_config={"effort": "low"},
-            # Harmless biology is sometimes declined by mistake. Then another model answers.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-    except ValidationError as error:
-        raise ToolError(unreadable) from error
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as error:
-        logger.error("Claude refused our API key: %s", error)
-        raise ToolUnavailable(
+def _explain(error: errors.APIError) -> ToolUnavailable:
+    if error.code in (408, 429) or error.code >= 500:
+        return ToolUnavailable("The AI is busy right now. Please try again in a minute.")
+    # The user cannot solve the rest, so we need to see it.
+    logger.error("Gemini could not answer: %s", error)
+    # Google reports a wrong key as a bad request.
+    if error.code in (401, 403) or "API_KEY_INVALID" in str(error.details):
+        return ToolUnavailable(
             "The AI is not set up correctly. Please tell the people who run Ribora."
-        ) from error
-    except (anthropic.RateLimitError, anthropic.InternalServerError) as error:
-        raise ToolUnavailable(busy) from error
-    except anthropic.APIConnectionError as error:
-        raise ToolUnavailable("We could not reach the AI. Please try again in a minute.") from error
-    except anthropic.APIStatusError as error:
-        # For example no credit left. The user cannot solve it, so we need to see it.
-        logger.error("Claude could not answer: %s", error)
-        raise ToolUnavailable("The AI does not work right now. Please try again later.") from error
-
-    if response.stop_reason == "refusal":
-        raise ToolError("The AI cannot help with this question. Please ask something else.")
-    if response.stop_reason != "end_turn" or response.parsed_output is None:
-        logger.warning("Unusable plan, stop reason %s", response.stop_reason)
-        raise ToolError(unreadable)
-    return Answer(response.parsed_output, response.usage.input_tokens, response.usage.output_tokens)
+        )
+    return ToolUnavailable("The AI does not work right now. Please try again later.")

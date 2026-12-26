@@ -8,7 +8,7 @@ services:
 
   worker:
     environment:
-      ANTHROPIC_API_KEY: practice
-      ANTHROPIC_BASE_URL: http://practice-ai:9000
+      GEMINI_API_KEY: practice
+      GEMINI_BASE_URL: http://practice-ai:9000
     depends_on:
       - practice-ai

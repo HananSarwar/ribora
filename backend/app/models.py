@@ -204,12 +204,12 @@ class StepRun(Base):
 
 
 class AiCall(Base):
-    """One paid request to Claude, to keep an eye on the costs."""
+    """One request to the AI, to keep an eye on limits and costs."""
 
     __tablename__ = "ai_calls"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    # Kept when the run is deleted: the money is spent.
+    # The call still counts when the run is deleted.
     run_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("step_runs.id", ondelete="SET NULL")
     )

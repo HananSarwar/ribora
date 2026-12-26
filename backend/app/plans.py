@@ -39,15 +39,15 @@ def make(
 ) -> dict[str, Any]:
     """Ask the AI for a plan, and look every protein in it up in UniProt."""
 
+    settings = get_settings()
+
     def ask_ai() -> dict[str, Any]:
         return _ask_ai(session, run_id, question)
 
     # Many students ask the same thing. Capitals and spaces make no difference.
     # The address keeps answers of the practice AI apart from real ones.
-    same_question = cache.fingerprint(
-        get_settings().anthropic_base_url, " ".join(question.lower().split())
-    )
-    key = f"plan:{planner.MODEL}:{planner.VERSION}:{same_question}"
+    same_question = cache.fingerprint(settings.gemini_base_url, " ".join(question.lower().split()))
+    key = f"plan:{settings.gemini_model}:{planner.VERSION}:{same_question}"
     draft = planner.Draft.model_validate(
         cache.remember(session, key, queue.PLANNER, KEEP_PLANS_FOR, ask_ai)
     )
@@ -90,7 +90,7 @@ def make(
 
 def _ask_ai(session: Session, run_id: uuid.UUID, question: str) -> dict[str, Any]:
     settings = get_settings()
-    if not settings.anthropic_api_key:
+    if not settings.gemini_api_key:
         raise ToolUnavailable("The AI is not set up yet. You can still compare sequences yourself.")
     calls_today = session.scalar(
         select(func.count())
@@ -106,8 +106,8 @@ def _ask_ai(session: Session, run_id: uuid.UUID, question: str) -> dict[str, Any
     call = AiCall(run_id=run_id)
     session.add(call)
     session.commit()
-    with planner.make_client(settings.anthropic_api_key, settings.anthropic_base_url) as client:
-        answer = planner.plan(client, question)
+    with planner.make_client(settings.gemini_api_key, settings.gemini_base_url) as client:
+        answer = planner.plan(client, settings.gemini_model, question)
     call.input_tokens = answer.input_tokens
     call.output_tokens = answer.output_tokens
     session.commit()

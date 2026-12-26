@@ -41,14 +41,17 @@ PostgreSQL keeps the password it was first started with. To change it later, run
 
 ## The AI
 
-On the Home page people ask a question, and Claude makes a plan: which proteins to
-compare and with which tools. Claude never writes results. It does not even write
+On the Home page people ask a question, and Gemini makes a plan: which proteins to
+compare and with which tools. Gemini never writes results. It does not even write
 protein IDs: Ribora looks every protein up in UniProt.
 
-This needs a key from the [Claude Console](https://platform.claude.com). Put it in
-`.env` as `ANTHROPIC_API_KEY` and start Ribora again. Never commit or share the key.
-Each new question costs a few cents. The same question is only paid once a month, and
-`AI_CALLS_PER_DAY` limits the total.
+This needs a key from [Google AI Studio](https://aistudio.google.com/apikey). Put it
+in `.env` as `GEMINI_API_KEY` and start Ribora again. Never commit or share the key.
+
+The free plan of Google allows a few questions per minute and some hundreds per day,
+and Google may use the questions to improve its products. Ribora asks for each
+question once a month, and `AI_CALLS_PER_DAY` limits the total. To use another model,
+add `GEMINI_MODEL` to `.env`.
 
 To try the screens without a key, start Ribora with the practice AI. It gives the same
 insulin plan for every question:

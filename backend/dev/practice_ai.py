@@ -1,4 +1,4 @@
-"""Stands in for the Claude API, to try Ribora without a key or costs.
+"""Stands in for the Gemini API, to try Ribora without a key.
 
 It understands nothing: every question gets the same plan. See README.md.
 """
@@ -38,17 +38,16 @@ PLAN = {
 class PracticeAi(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         self.rfile.read(int(self.headers["Content-Length"]))
-        message = {
-            "id": "msg_practice",
-            "type": "message",
-            "role": "assistant",
-            "model": "practice",
-            "content": [{"type": "text", "text": json.dumps(PLAN)}],
-            "stop_reason": "end_turn",
-            "stop_sequence": None,
-            "usage": {"input_tokens": 0, "output_tokens": 0},
+        answer = {
+            "candidates": [
+                {
+                    "content": {"role": "model", "parts": [{"text": json.dumps(PLAN)}]},
+                    "finishReason": "STOP",
+                }
+            ],
+            "usageMetadata": {"promptTokenCount": 0, "candidatesTokenCount": 0},
         }
-        body = json.dumps(message).encode()
+        body = json.dumps(answer).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

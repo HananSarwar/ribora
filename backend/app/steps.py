@@ -7,7 +7,8 @@ import httpx2
 from sqlalchemy.orm import Session
 
 from app import alignments, plans, queue, sequences, trees
-from app.tools import fasttree, planner
+from app.config import get_settings
+from app.tools import fasttree
 
 
 def run(
@@ -18,7 +19,7 @@ def run(
         case queue.PLANNER:
             question = step.settings["question"]
             plan = plans.make(session, client, project_id, step.run_id, question)
-            return plan, planner.MODEL
+            return plan, get_settings().gemini_model
         case "uniprot":
             result = sequences.fetch_all(
                 session, client, project_id, step.settings["items"], step.settings["name_project"]
