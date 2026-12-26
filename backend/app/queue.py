@@ -14,7 +14,7 @@ from typing import Any, Literal
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.models import StepRun, Workflow, WorkflowStep
+from app.models import Project, StepRun, Workflow, WorkflowStep
 from app.tools.errors import InvalidInput, NotFound, ToolUnavailable
 
 # The tool that makes the plan. After it, a workflow waits for the user to approve.
@@ -29,6 +29,8 @@ CLAIM_LASTS = timedelta(seconds=60)
 MAX_ATTEMPTS = 3
 # With more waiting than this, it is kinder to ask people to come back later.
 MAX_WAITING = 2000
+# Nobody can fill the queue alone.
+MAX_WAITING_PER_PERSON = 20
 
 
 class ClaimLost(Exception):
@@ -78,13 +80,7 @@ def add(
 def append(session: Session, workflow: Workflow, steps: list[PlannedStep]) -> None:
     """Add steps to a workflow and queue it. Commits."""
     lane = _lane(steps[0].tool_id)
-    waiting = session.scalar(
-        select(func.count())
-        .select_from(Workflow)
-        .where(Workflow.status == "queued", Workflow.lane == lane)
-    )
-    if waiting >= MAX_WAITING:
-        raise ToolUnavailable("Ribora is very busy right now. Please try again in a few minutes.")
+    _check_space(session, workflow.project_id, lane)
     steps_before = session.scalar(
         select(func.count())
         .select_from(WorkflowStep)
@@ -116,6 +112,22 @@ def append(session: Session, workflow: Workflow, steps: list[PlannedStep]) -> No
     workflow.queued_at = func.clock_timestamp()
     workflow.attempts = 0
     session.commit()
+
+
+def _check_space(session: Session, project_id: uuid.UUID, lane: Lane) -> None:
+    user_id = session.get_one(Project, project_id).user_id
+    waiting, own_waiting = session.execute(
+        select(func.count(), func.count().filter(Project.user_id == user_id))
+        .select_from(Workflow)
+        .join(Project, Workflow.project_id == Project.id)
+        .where(Workflow.status == "queued", Workflow.lane == lane)
+    ).one()
+    if own_waiting >= MAX_WAITING_PER_PERSON:
+        raise ToolUnavailable(
+            f"You have {MAX_WAITING_PER_PERSON} tasks waiting already. Please let them finish first."
+        )
+    if waiting >= MAX_WAITING:
+        raise ToolUnavailable("Ribora is very busy right now. Please try again in a few minutes.")
 
 
 def _lane(tool_id: str) -> Lane:
@@ -284,6 +296,12 @@ def _save(
     change(workflow, run)
     run.finished_at = func.clock_timestamp()
     session.commit()
+
+
+def check_claim(session: Session, job: Job) -> None:
+    """Raises ClaimLost if the workflow is not ours any more."""
+    _hold(session, job)
+    session.rollback()
 
 
 def _hold(session: Session, job: Job) -> Workflow:

@@ -38,7 +38,6 @@ def make(
     session: Session,
     client: httpx2.Client,
     project_id: uuid.UUID,
-    run_id: uuid.UUID,
     question: str,
 ) -> dict[str, Any]:
     """Ask the AI for a plan, and look every protein in it up in UniProt."""
@@ -46,7 +45,7 @@ def make(
     settings = get_settings()
 
     def ask_ai() -> dict[str, Any]:
-        return _ask_ai(session, run_id, asked)
+        return _ask_ai(session, project_id, asked)
 
     sequence, asked = _take_out_sequence(question)
     # Many students ask the same thing. Capitals and spaces make no difference.
@@ -120,22 +119,27 @@ def _look_up(
             )
 
 
-def _ask_ai(session: Session, run_id: uuid.UUID, question: str) -> dict[str, Any]:
+def _ask_ai(session: Session, project_id: uuid.UUID, question: str) -> dict[str, Any]:
     settings = get_settings()
     if not settings.gemini_api_key:
         raise ToolUnavailable("The AI is not set up yet. You can still compare sequences yourself.")
-    calls_today = session.scalar(
-        select(func.count())
-        .select_from(AiCall)
-        .where(AiCall.created_at > func.now() - timedelta(days=1))
-    )
-    if calls_today >= settings.ai_calls_per_day:
+    user_id = session.get_one(Project, project_id).user_id
+    today = AiCall.created_at > func.now() - timedelta(days=1)
+    calls, own_calls = session.execute(
+        select(func.count(), func.count().filter(AiCall.user_id == user_id)).where(today)
+    ).one()
+    if own_calls >= settings.ai_calls_per_person:
+        raise ToolUnavailable(
+            f"You have asked the AI {settings.ai_calls_per_person} questions today, which is the"
+            " limit. Please go on tomorrow, or compare sequences yourself."
+        )
+    if calls >= settings.ai_calls_per_day:
         raise ToolUnavailable(
             "The AI has answered enough questions for today. Please try again tomorrow, or"
             " compare sequences yourself."
         )
     # Saved before the call, so that failed calls count too.
-    call = AiCall(run_id=run_id)
+    call = AiCall(user_id=user_id)
     session.add(call)
     session.commit()
     with planner.make_client(settings.gemini_api_key, settings.gemini_base_url) as client:

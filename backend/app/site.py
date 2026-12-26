@@ -24,7 +24,7 @@ MIN_PASSWORD = 12
 
 
 class PasswordGate:
-    """Ask for one shared password before anything else, until there is a real login.
+    """Ask for one shared password before anything else, while the site is being tested.
 
     The browser shows its own password window. Any user name is accepted.
     """

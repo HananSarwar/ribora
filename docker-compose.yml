@@ -60,6 +60,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
       AI_CALLS_PER_DAY: ${AI_CALLS_PER_DAY:-200}
+      AI_CALLS_PER_PERSON: ${AI_CALLS_PER_PERSON:-20}
     volumes:
       - ./backend/app:/code/app:ro
       - blast_library:/blast:ro

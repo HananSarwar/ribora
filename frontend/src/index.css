@@ -347,6 +347,11 @@
   }
 }
 
+.dialog::backdrop {
+  background: rgba(10, 18, 48, 0.55);
+  backdrop-filter: blur(6px);
+}
+
 /* Animals in the family tree. */
 .species { cursor: pointer; outline: none; }
 .species:hover rect, .species:focus-visible rect { stroke: var(--ai); }

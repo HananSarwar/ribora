@@ -1,27 +1,29 @@
 import uuid
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
+from fastapi import Cookie, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app import accounts
 from app.db import get_session
 from app.models import Project, User
 
-DEMO_EMAIL = "demo@example.com"
+LOGIN_COOKIE = "ribora_login"
 
 SessionDep = Annotated[Session, Depends(get_session)]
+LoginToken = Annotated[str | None, Cookie(alias=LOGIN_COOKIE)]
 
 
-def get_current_user(session: SessionDep) -> User:
-    """TODO: replace with real login. Until then everyone shares one demo user."""
-    find = select(User).where(User.email == DEMO_EMAIL)
-    user = session.scalar(find)
+def get_optional_user(session: SessionDep, token: LoginToken = None) -> User | None:
+    return accounts.find_user(session, token) if token else None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
+def get_current_user(user: OptionalUser) -> User:
     if user is None:
-        session.execute(insert(User).values(email=DEMO_EMAIL, name="Demo").on_conflict_do_nothing())
-        session.commit()
-        user = session.scalars(find).one()
+        raise HTTPException(status_code=401, detail="Please log in first.")
     return user
 
 

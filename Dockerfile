@@ -36,6 +36,9 @@ FROM backend
 
 COPY --from=website /code/dist ./website
 
+# The real website has https. The login cookie must never travel without it.
+ENV HTTPS_ONLY=true
+
 # Update the tables, then start the site and one worker, which restarts if it ever stops.
 # Hosting services set PORT. WEB_CONCURRENCY is the number of server processes.
 CMD ["sh", "-c", "alembic upgrade head && (while true; do python -m app.worker; sleep 1; done &) && exec uvicorn --factory app.site:start --host 0.0.0.0 --port ${PORT:-8000} --workers ${WEB_CONCURRENCY:-1}"]

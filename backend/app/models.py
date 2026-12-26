@@ -65,9 +65,25 @@ class User(Base):
     name: Mapped[str]
     roll_no: Mapped[str | None]
     password_hash: Mapped[str | None]
+    # In a row, to slow down guessing.
+    wrong_passwords: Mapped[int] = mapped_column(server_default="0")
+    last_wrong_at: Mapped[datetime | None]
     role: Mapped[str] = mapped_column(server_default="student")
     theme: Mapped[str] = mapped_column(server_default="dark")
     created_at: Mapped[datetime] = created_now()
+
+
+class Login(Base):
+    """One browser in which a user is logged in."""
+
+    __tablename__ = "logins"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = created_now()
+    expires_at: Mapped[datetime] = mapped_column(index=True)
 
 
 class Project(Base):
@@ -209,10 +225,8 @@ class AiCall(Base):
     __tablename__ = "ai_calls"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    # The call still counts when the run is deleted.
-    run_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("step_runs.id", ondelete="SET NULL")
-    )
+    # The call still counts when the account is deleted.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     # Missing when the call failed.
     input_tokens: Mapped[int | None]
     output_tokens: Mapped[int | None]

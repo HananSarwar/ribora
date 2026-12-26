@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router";
 
+import { useAccount } from "../lib/account";
+import { AccountMenu } from "./AccountMenu";
 import type { Theme } from "./Layout";
 
 const DOTS: [number, number, string][] = [
@@ -64,6 +66,7 @@ function Icon({ d, size, className }: { d: string; size: number; className?: str
 
 export function Header({ theme, onFlip }: { theme: Theme; onFlip: () => void }) {
   const { pathname } = useLocation();
+  const { account } = useAccount();
   const dark = theme === "dark";
   return (
     <header className="flex min-h-18 flex-wrap items-center gap-x-8 gap-y-2 border-b border-line bg-(image:--header) px-10 py-2.5 max-[760px]:min-h-15 max-[760px]:justify-between max-[760px]:px-4 max-[760px]:py-2">
@@ -103,7 +106,11 @@ export function Header({ theme, onFlip }: { theme: Theme; onFlip: () => void }) 
         })}
       </nav>
       <div className="flex items-center gap-2.5">
-        <Link to="/" className="fill-me flex min-h-11 items-center rounded-lg px-4.5 font-semibold">
+        <Link
+          to="/"
+          // On a phone there is no room beside "Log in".
+          className={`fill-me flex min-h-11 items-center rounded-lg px-4.5 font-semibold ${account ? "" : "max-[760px]:hidden"}`}
+        >
           New task
         </Link>
         <button
@@ -117,6 +124,7 @@ export function Header({ theme, onFlip }: { theme: Theme; onFlip: () => void }) 
         >
           <Icon d={dark ? MOON : SUN} size={18} />
         </button>
+        <AccountMenu />
       </div>
     </header>
   );

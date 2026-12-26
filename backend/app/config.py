@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
     # The most questions for the AI, for the whole site, over 24 hours.
     ai_calls_per_day: int = 200
+    ai_calls_per_person: int = 20
+    # Send the login cookie only over https. For the real website, not for localhost.
+    https_only: bool = False
 
 
 @lru_cache

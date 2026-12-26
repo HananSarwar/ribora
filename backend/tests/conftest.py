@@ -5,11 +5,12 @@ import httpx2
 import pytest
 from alembic import command
 from alembic.config import Config
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
 
-from app import queue, worker
+from app import accounts, queue, worker
 from app.config import get_settings
 from app.db import get_session
 from app.main import app
@@ -165,10 +166,20 @@ def uniprot():
     return FakeUniprot()
 
 
+@pytest.fixture(autouse=True)
+def quick_passwords(monkeypatch):
+    """Real password checks are slow on purpose. Tests do not need that."""
+    monkeypatch.setattr(accounts, "_hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1))
+
+
 @pytest.fixture
 def api(session):
+    """The website as Sana sees it, who is logged in."""
     app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
+    client = TestClient(app)
+    details = {"name": "Sana", "email": "sana@example.com", "password": "long enough"}
+    client.post("/account", json=details)
+    yield client
     app.dependency_overrides.clear()
 
 

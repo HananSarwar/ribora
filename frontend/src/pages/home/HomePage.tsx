@@ -1,11 +1,13 @@
 import { Body, Breadcrumb, HeroBackground, HomeCells } from "../../components/Hero";
 import { type Card, LinkCard } from "../../components/LinkCard";
+import { useAccount } from "../../lib/account";
 import { TEMPLATES, TOOLS } from "./cards";
 import { LatestProject } from "./LatestProject";
 import { QuestionForm } from "./QuestionForm";
 import { Section } from "./Section";
 
 export function HomePage() {
+  const { account } = useAccount();
   return (
     <>
       <div className="relative overflow-hidden">
@@ -27,7 +29,7 @@ export function HomePage() {
         </div>
       </div>
       <Body>
-        <LatestProject />
+        {account && <LatestProject />}
         <Section title="Start from a ready template" more={{ to: "/templates", label: "See all templates" }}>
           <Cards cards={TEMPLATES} minWidth="280px" />
         </Section>

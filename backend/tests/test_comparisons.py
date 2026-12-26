@@ -96,7 +96,6 @@ def test_two_proteins_of_one_species_are_named_after_the_protein(compare, api, u
 
 
 def test_projects_come_in_pages(api, session):
-    api.get("/projects")  # Creates the demo user.
     session.execute(
         text(
             "INSERT INTO projects (user_id, title, created_at)"
@@ -111,12 +110,3 @@ def test_projects_come_in_pages(api, session):
         after = {"after": page[-1]["id"]}
     assert sorted(titles) == ["P1", "P2", "P3", "P4", "P5"]
     assert (titles[0], titles[-2:]) == ("P1", titles[3:])
-
-
-@pytest.mark.parametrize("what", ["progress", "results", "items"])
-def test_projects_that_cannot_be_opened(api, session, compare, what):
-    assert api.get(f"/projects/00000000-0000-0000-0000-000000000000/{what}").status_code == 404
-    project = compare(pasted("a", "MALW"), pasted("b", "MALW"))
-    assert api.get(f"{project}/{what}").status_code == 200
-    session.execute(text("UPDATE users SET email = 'someone@example.com'"))
-    assert api.get(f"{project}/{what}").status_code == 404

@@ -2,6 +2,7 @@ import threading
 
 import httpx2
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -149,6 +150,13 @@ def test_too_many_waiting(api, session, start, monkeypatch):
     assert len(api.get("/projects").json()) == 1
 
 
+def test_nobody_fills_the_queue_alone(api, session, start, monkeypatch):
+    monkeypatch.setattr(queue, "MAX_WAITING_PER_PERSON", 1)
+    start()
+    response = api.post("/comparisons", json={"items": ITEMS})
+    assert (response.status_code, "1 tasks waiting" in response.text) == (503, True)
+
+
 def test_many_workers_never_share_a_workflow(engine):
     """The only test with real, separate connections."""
     with Session(engine) as session:
@@ -202,7 +210,7 @@ def test_a_missing_database_is_explained(api, monkeypatch):
         raise OperationalError("SELECT 1", {}, Exception("gone"))
 
     monkeypatch.setattr(queue, "newest", fail)
-    api_without_raising = type(api)(app, raise_server_exceptions=False)
+    api_without_raising = TestClient(app, cookies=dict(api.cookies), raise_server_exceptions=False)
     project = api.post("/comparisons", json={"items": ITEMS}).json()["id"]
     response = api_without_raising.get(f"/projects/{project}/progress")
     assert (response.status_code, "busy" in response.json()["detail"]) == (503, True)

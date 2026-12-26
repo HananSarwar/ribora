@@ -51,7 +51,7 @@ in `.env` as `GEMINI_API_KEY` and start Ribora again. Never commit or share the 
 
 The free plan of Google allows a few questions per minute and some hundreds per day,
 and Google may use the questions to improve its products. Ribora asks for each
-question once a month, and `AI_CALLS_PER_DAY` limits the total. To use another model,
+question once a month, and `AI_CALLS_PER_DAY` and `AI_CALLS_PER_PERSON` limit the total. To use another model,
 add `GEMINI_MODEL` to `.env`.
 
 To try the screens without a key, start Ribora with the practice AI. It gives the same
@@ -105,14 +105,24 @@ write UniProt IDs such as `P01308`, or mix the two.
 To find out what one sequence is, or to find its relatives, open
 <http://localhost:5173/tools/similar>.
 
-There is no login yet: everyone who can open the site shares one demo user and sees
-the same projects.
+## Accounts
+
+Everyone makes an account with an email and a password, and sees only their own
+projects. Ribora sends no emails, so it cannot check the address or reset a password by
+itself. To give someone who forgot their password a new one:
+
+```bash
+docker compose exec backend python -m app.reset_password student@example.com
+```
+
+Projects made before there were accounts belong to `demo@example.com`. The same command
+gives that account a password too.
 
 ## Put it online
 
 The site runs on [Render](https://render.com), with its database on
-[Neon](https://neon.com). Both have free plans. One password protects the whole site
-until there is a login.
+[Neon](https://neon.com). Both have free plans. One more password protects the
+whole site while it is being tested.
 
 1. On Neon, create a project in Singapore. Press **Connect**, turn **Connection
    pooling** off and copy the connection string.

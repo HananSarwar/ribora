@@ -265,6 +265,15 @@ def test_the_daily_limit(api, ask, gemini, session, monkeypatch):
     assert api.get(f"{ask('Third')}/plan").json()["status"] == "draft"
 
 
+def test_the_limit_per_person(api, ask, gemini, session, monkeypatch):
+    monkeypatch.setattr(get_settings(), "ai_calls_per_person", 1)
+    ask("First")
+    assert "limit" in api.get(f"{ask('Second')}/plan").json()["error"]
+    # Questions of others do not count.
+    session.execute(text("UPDATE ai_calls SET user_id = NULL"))
+    assert api.get(f"{ask('Third')}/plan").json()["status"] == "draft"
+
+
 def test_without_a_key(api, ask, gemini, monkeypatch):
     monkeypatch.setattr(get_settings(), "gemini_api_key", "")
     assert "not set up yet" in api.get(f"{ask()}/plan").json()["error"]

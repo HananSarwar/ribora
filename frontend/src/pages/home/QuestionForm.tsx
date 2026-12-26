@@ -1,13 +1,16 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { useAccount } from "../../lib/account";
 import { api } from "../../lib/api";
+import type { AfterLogin } from "../account/AccountForm";
 import { EXAMPLES } from "./cards";
 
 const MAX_LETTERS = 3000;
 
 export function QuestionForm() {
   const navigate = useNavigate();
+  const { account } = useAccount();
   // Set by "Change my question" and by the templates.
   const { state, key } = useLocation() as { state: { question?: string } | null; key: string };
   const [question, setQuestion] = useState(state?.question ?? EXAMPLES[0]!.question);
@@ -25,6 +28,12 @@ export function QuestionForm() {
 
   async function send(event: FormEvent) {
     event.preventDefault();
+    if (!account) {
+      // Come back here with the same question.
+      const next: AfterLogin = { to: "/", state: { question } };
+      await navigate("/login", { state: next });
+      return;
+    }
     setError(undefined);
     setSending(true);
     try {

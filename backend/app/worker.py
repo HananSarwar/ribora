@@ -14,7 +14,7 @@ import httpx2
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import cache, queue, steps
+from app import accounts, cache, queue, steps
 from app.db import engine
 from app.tools.errors import ToolError
 
@@ -24,7 +24,7 @@ AI_AT_ONCE = 8
 # Eight threads look for questions, so together they still look four times per second.
 LOOK_EVERY_SECONDS: dict[queue.Lane, float] = {"tools": 0.5, "ai": 2}
 WAIT_AFTER_DATABASE_ERROR_SECONDS = 5
-CLEAN_CACHE_EVERY_SECONDS = 3600
+CLEAN_UP_EVERY_SECONDS = 3600
 
 
 def run_job(session: Session, client: httpx2.Client, job: queue.Job) -> None:
@@ -41,7 +41,10 @@ def run_job(session: Session, client: httpx2.Client, job: queue.Job) -> None:
                 queue.fail_step(session, job, step, str(error))
                 return
             except SQLAlchemyError:
-                # Not the fault of this workflow: it goes on once its claim runs out.
+                session.rollback()
+                # Saving also fails when the user has deleted the project.
+                queue.check_claim(session, job)
+                # Otherwise it is a database problem. The work goes on once its claim runs out.
                 raise
             except Exception:
                 logger.exception("Step %s failed", step.run_id)
@@ -97,14 +100,16 @@ def work(client: httpx2.Client, lane: queue.Lane, stopping: threading.Event) -> 
             stopping.wait(WAIT_AFTER_DATABASE_ERROR_SECONDS)
 
 
-def clean_cache(stopping: threading.Event) -> None:
+def clean_up(stopping: threading.Event) -> None:
+    """Remove old answers and logins from time to time."""
     while not stopping.is_set():
         try:
             with Session(engine) as session:
                 cache.remove_expired(session)
+                accounts.remove_expired(session)
         except SQLAlchemyError:
-            logger.exception("Could not clean the cache")
-        stopping.wait(CLEAN_CACHE_EVERY_SECONDS)
+            logger.exception("Could not remove what has expired")
+        stopping.wait(CLEAN_UP_EVERY_SECONDS)
 
 
 def main() -> None:
@@ -117,7 +122,7 @@ def main() -> None:
     with httpx2.Client(timeout=20, follow_redirects=True) as client:
         lanes: list[queue.Lane] = ["tools"] + ["ai"] * AI_AT_ONCE
         threads = [threading.Thread(target=work, args=(client, lane, stopping)) for lane in lanes]
-        threads.append(threading.Thread(target=clean_cache, args=(stopping,)))
+        threads.append(threading.Thread(target=clean_up, args=(stopping,)))
         for thread in threads:
             thread.start()
         logger.info("Worker started")

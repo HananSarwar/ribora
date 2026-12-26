@@ -21,6 +21,8 @@ export type Item = { accession: string } | { name: string; residues: string };
 
 type Run<Result> = { id: string; tool_version: string | null; result: Result };
 
+export type Account = { id: string; name: string; email: string; roll_no: string | null };
+
 export type Project = { id: string; title: string; created_at: string };
 
 export type StepStatus = "queued" | "running" | "done" | "failed";
@@ -28,6 +30,16 @@ export type StepStatus = "queued" | "running" | "done" | "failed";
 export type Status = StepStatus | "stopped" | "draft";
 
 export type StepProgress = { tool_id: ToolId; status: StepStatus; error: string | null };
+
+/** A project in the list, with how far it is. */
+export type ProjectSummary = Project & {
+  /** Null, like the status, when the project has nothing to run. */
+  made_by: "ai" | "user" | null;
+  status: Status | null;
+  /** There is no approved plan yet. */
+  planning: boolean;
+  steps: number;
+};
 
 export type Progress = {
   project: Project;
@@ -123,6 +135,17 @@ export class ApiError extends Error {
   }
 }
 
+const LOGGED_OUT = 401;
+let tellLoggedOut = () => {};
+
+/** Call this when a request shows that nobody is logged in any more. Returns how to stop. */
+export function onLoggedOut(callback: () => void): () => void {
+  tellLoggedOut = callback;
+  return () => {
+    tellLoggedOut = () => {};
+  };
+}
+
 async function request<T>(path: string, options: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -132,8 +155,9 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
   }
   if (response.status === 204) return undefined as T;
   // Errors from a proxy are not JSON.
-  const data = await response.json().catch(() => null);
-  if (!response.ok || data === null) {
+  const data = await response.json().catch(() => undefined);
+  if (response.status === LOGGED_OUT) tellLoggedOut();
+  if (!response.ok || data === undefined) {
     const detail = data?.detail;
     throw new ApiError(
       typeof detail === "string" ? detail : "Something went wrong. Please try again.",
@@ -144,18 +168,28 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
 }
 
 const get = <T>(path: string) => request<T>(path, { method: "GET" });
-const post = <T>(path: string, body: unknown = {}) =>
+const send = <T>(method: "POST" | "PATCH" | "DELETE", path: string, body: unknown = {}) =>
   request<T>(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+const post = <T>(path: string, body?: unknown) => send<T>("POST", path, body);
 const projectPath = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
 
 export const api = {
+  /** Who is logged in, or null. */
+  account: () => get<Account | null>("/account"),
+  signUp: (details: { name: string; email: string; password: string; roll_no: string | null }) =>
+    post<Account>("/account", details),
+  logIn: (details: { email: string; password: string }) => post<Account>("/login", details),
+  logOut: () => post<void>("/logout"),
   /** The newest projects, or the ones that come after a given project. */
   projects: ({ limit, after }: { limit: number; after?: string }) =>
-    get<Project[]>(`/projects?limit=${limit}${after ? `&after=${after}` : ""}`),
+    get<ProjectSummary[]>(`/projects?limit=${limit}${after ? `&after=${after}` : ""}`),
+  renameProject: (projectId: string, title: string) =>
+    send<Project>("PATCH", projectPath(projectId), { title }),
+  deleteProject: (projectId: string) => send<void>("DELETE", projectPath(projectId)),
   /** Ask the AI for a plan, in a new project. Follow it with `plan`. */
   ask: (question: string) => post<Project>("/questions", { question }),
   plan: (projectId: string) => get<PlanProgress>(`${projectPath(projectId)}/plan`),
