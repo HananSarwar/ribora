@@ -35,20 +35,10 @@ These show whether the backend works:
 PostgreSQL keeps the password it was first started with. To change it later, run
 `docker compose down -v` first. This deletes the local database.
 
-## Compare other proteins
+## Compare your own sequences
 
-There is no screen for this yet. Open <http://localhost:8000/docs>, then:
-
-1. `POST /projects` with a title. Copy the `id` from the answer.
-2. `POST /projects/{project_id}/sequences/uniprot` with that id and
-   `{"accession": "P01308"}`, which is human insulin.
-3. Do the same for `P01315` (pig) and `P01317` (cow). Copy the `id` of each sequence.
-4. `POST /projects/{project_id}/alignments` with
-   `{"sequence_ids": ["human id", "pig id", "cow id"]}` lines them up. The first
-   one comes out on top. Copy the `id` of the run.
-5. `POST /projects/{project_id}/trees` with `{"alignment_run_id": "run id"}` draws
-   the tree.
-6. Open the project from <http://localhost:5173>.
+Open <http://localhost:5173/tools/compare>. Paste sequences with a name above each,
+write UniProt IDs such as `P01308`, or mix the two.
 
 There is no login yet: everyone shares one demo user. Do not put this version online.
 

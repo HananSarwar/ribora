@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Body, Hero } from "../components/Hero";
@@ -11,10 +11,8 @@ const INSULIN = ["P01308", "P30410", "P01315", "P01317", "P01326"];
 export function StartPage() {
   const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [doing, setDoing] = useState<string>();
+  const [running, setRunning] = useState(false);
   const [error, setError] = useState<string>();
-  // Kept after a failure, so trying again continues in the same project.
-  const projectId = useRef<string>(undefined);
 
   useEffect(() => {
     api.projects().then(setProjects, (problem: Error) => setError(problem.message));
@@ -22,21 +20,14 @@ export function StartPage() {
 
   async function runInsulin() {
     setError(undefined);
+    setRunning(true);
     try {
-      setDoing("Getting insulin from UniProt");
-      projectId.current ??= (await api.createProject("Insulin in mammals")).id;
-      const ids: string[] = [];
-      for (const accession of INSULIN) {
-        ids.push((await api.addFromUniprot(projectId.current, accession)).id);
-      }
-      setDoing("Lining the sequences up");
-      const alignment = await api.align(projectId.current, ids);
-      setDoing("Drawing the family tree");
-      await api.drawTree(projectId.current, alignment.id);
-      await navigate(`/projects/${projectId.current}`);
+      const items = INSULIN.map((accession) => ({ accession }));
+      const project = await api.compare({ items, title: "Insulin in mammals" });
+      await navigate(`/projects/${project.id}`);
     } catch (problem) {
       setError((problem as Error).message);
-      setDoing(undefined);
+      setRunning(false);
     }
   }
 
@@ -48,16 +39,21 @@ export function StartPage() {
           <p className="max-w-[56ch] text-lg text-mut2">
             Gets the insulin of five mammals from UniProt, lines it up and draws a family tree.
           </p>
-          <button
-            type="button"
-            onClick={runInsulin}
-            disabled={doing !== undefined}
-            className="fill-me min-h-12 rounded-[10px] px-5.5 text-[17px] font-semibold disabled:cursor-wait disabled:opacity-70"
-          >
-            Run the example
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={runInsulin}
+              disabled={running}
+              className="fill-me min-h-12 rounded-[10px] px-5.5 text-[17px] font-semibold disabled:cursor-wait disabled:opacity-70"
+            >
+              Run the example
+            </button>
+            <Link to="/tools/compare" className="button-outline glass">
+              Compare your own sequences
+            </Link>
+          </div>
           <p aria-live="polite" className={error ? "font-semibold text-bad" : "text-mut"}>
-            {error ?? (doing && `${doing}…`)}
+            {error ?? (running && "Getting insulin from UniProt and comparing it…")}
           </p>
         </section>
         {projects.length > 0 && (

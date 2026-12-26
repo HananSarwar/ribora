@@ -2,13 +2,20 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { Body, Hero } from "../../components/Hero";
-import { labels, regions, size } from "../../lib/alignment";
-import { api, type Results } from "../../lib/api";
+import { inSentence, labels, regions, size } from "../../lib/alignment";
+import { api, type Results, type Row } from "../../lib/api";
 import { FamilyTree } from "./FamilyTree";
 import { LinedUp } from "./LinedUp";
 import { Sequences } from "./Sequences";
 import { Similar } from "./Similar";
 import { type Comparison, type Lang, type StepId, stepTexts } from "./texts";
+
+const ALIGNERS = { clustalo: "Clustal Omega", mafft: "MAFFT" };
+
+function source(rows: Row[]): string {
+  if (rows.every((row) => row.accession)) return "UniProt";
+  return rows.some((row) => row.accession) ? "UniProt and your own" : "Your own";
+}
 
 export function ResultsPage() {
   const { projectId = "" } = useParams();
@@ -84,12 +91,22 @@ function Steps({ results, learning }: { results: Results; learning: boolean }) {
   const rows = alignment!.result.rows;
   const reference = rows[0]!;
   const parts = regions(reference);
-  const comparison: Comparison = { rows, names: labels(rows), regions: parts, total: size(parts) };
+  const names = labels(rows);
+  const comparison: Comparison = {
+    rows,
+    names,
+    // A name the user typed stays as it is.
+    reference: reference.species ? inSentence(names[0]!) : names[0]!,
+    thing: (alignment!.settings.kind ?? "protein") === "protein" ? "protein" : "sequence",
+    aligner: ALIGNERS[alignment!.tool_id],
+    regions: parts,
+    total: size(parts),
+  };
 
   const steps: { id: StepId; name: string; tool: string }[] = [
-    { id: "sequences", name: "Sequences", tool: "UniProt" },
-    { id: "similar", name: "Similar proteins", tool: "Counted by Ribora" },
-    { id: "linedUp", name: "Lined up", tool: `Clustal Omega ${alignment!.tool_version ?? ""}` },
+    { id: "sequences", name: "Sequences", tool: source(rows) },
+    { id: "similar", name: `Similar ${comparison.thing}s`, tool: "Counted by Ribora" },
+    { id: "linedUp", name: "Lined up", tool: `${comparison.aligner} ${alignment!.tool_version ?? ""}` },
   ];
   if (tree) steps.push({ id: "tree", name: "Family tree", tool: `FastTree ${tree.tool_version ?? ""}` });
 
@@ -142,7 +159,7 @@ function Steps({ results, learning }: { results: Results; learning: boolean }) {
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link to={`/projects/${project.id}/align`} className="button-outline glass">
+            <Link to={`/tools/compare?project=${project.id}`} className="button-outline glass">
               Do this step myself
             </Link>
             <Link to={`/projects/${project.id}/compare`} className="button-outline glass">

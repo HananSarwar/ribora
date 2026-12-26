@@ -16,16 +16,24 @@ type Crumb = { label: string; to?: string };
 export function Hero({
   crumbs,
   title,
+  intro,
+  vivid = false,
   children,
 }: {
   crumbs: Crumb[];
   title: string;
+  intro?: string;
+  /** Show the cells in full colour. Keep it off where buttons lie over them. */
+  vivid?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div className="relative overflow-hidden">
       <div aria-hidden="true" className="sway" />
-      <div aria-hidden="true" className="cells absolute inset-0 mx-auto max-w-360 opacity-30">
+      <div
+        aria-hidden="true"
+        className={`cells absolute inset-0 mx-auto max-w-360 ${vivid ? "cells-vivid" : "opacity-30"}`}
+      >
         {CELLS.map(({ right, top, size, hue, blur, delay }) => (
           <div
             key={right}
@@ -73,9 +81,12 @@ export function Hero({
           </ol>
         </nav>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-display text-[38px] leading-[1.15] font-bold text-balance [overflow-wrap:anywhere]">
-            {title}
-          </h1>
+          <div className="flex flex-col gap-2.5">
+            <h1 className="font-display text-[38px] leading-[1.15] font-bold text-balance [overflow-wrap:anywhere]">
+              {title}
+            </h1>
+            {intro && <p className="max-w-[64ch] text-lg text-mut2">{intro}</p>}
+          </div>
           {children}
         </div>
       </div>

@@ -2,17 +2,17 @@ import { changes, inSentence } from "../../lib/alignment";
 import { StepTitle, Table } from "./Table";
 import type { Comparison } from "./texts";
 
-export function Similar({ comparison: { rows, names, regions, total } }: { comparison: Comparison }) {
+export function Similar({ comparison: { rows, names, reference: name, regions, total } }: { comparison: Comparison }) {
   const reference = rows[0]!;
-  const name = inSentence(names[0]!);
   return (
     <>
       <StepTitle>
-        How similar is each one to {name} {inSentence(reference.name)}?
+        How similar is each one to {name}
+        {reference.species && ` ${inSentence(reference.name)}`}?
       </StepTitle>
       <Table
         label={`Similarity to ${name}`}
-        head={["Species", `Match with ${name}`, "Letters that differ"]}
+        head={[rows.every(({ species }) => species) ? "Species" : "Name", `Match with ${name}`, "Letters that differ"]}
         rows={rows.slice(1).map((row, i) => {
           const count = regions.flatMap((region) => changes(reference, row, region)).length;
           // Round down, so that 100% always means identical.

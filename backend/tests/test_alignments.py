@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import StepRun
-from app.tools import clustalo, program
+from app.tools import clustalo, mafft, program
 from app.tools.errors import InvalidInput, ToolError, ToolUnavailable
 from tests.conftest import COW, HUMAN
 
@@ -50,10 +50,37 @@ def test_a_run_is_hidden_from_other_projects(api, project_url, add):
     assert api.get(f"/projects/{other['id']}/runs/{run['id']}").status_code == 404
 
 
-def test_rare_letters_survive():
-    # U is selenocysteine, X an unknown letter.
-    rows = clustalo.align("protein", ["MALWUXBZ", "MALWMRLL"])
-    assert [row.replace("-", "") for row in rows] == ["MALWUXBZ", "MALWMRLL"]
+def test_mafft_lines_them_up_too(api, project_url, add):
+    body = {"sequence_ids": [add("Human", HUMAN), add("Cow", COW)], "tool": "mafft"}
+    run = api.post(f"{project_url}/alignments", json=body).json()
+    assert run["tool_id"] == "mafft"
+    assert run["tool_version"].startswith("7.")
+    assert [len(row["aligned"]) for row in run["result"]["rows"]] == [110, 110]
+    assert api.get(f"{project_url}/results").json()["alignment"] == run
+
+
+def test_most_similar_first(api, project_url, add):
+    rows = [("Human", "MALWMRLLPL"), ("Far", "MAKWKRKLPK"), ("Near", "MALWMRLLPK")]
+    ids = [add(*row) for row in rows]
+    for order, expected in [
+        ("given", ["Human", "Far", "Near"]),
+        ("similar", ["Human", "Near", "Far"]),
+    ]:
+        body = {"sequence_ids": ids, "order": order}
+        run = api.post(f"{project_url}/alignments", json=body).json()
+        assert [row["species"] for row in run["result"]["rows"]] == expected
+
+
+@pytest.mark.parametrize("tool", [clustalo, mafft])
+def test_rare_letters_survive(tool):
+    # U is selenocysteine, O pyrrolysine, X an unknown letter, R in DNA means A or G.
+    for kind, first, second in [
+        ("protein", "MALWUXBZOJ", "MALWMRLL"),
+        ("dna", "ACGTNRYACGT", "ACGTACGT"),
+        ("rna", "ACGUNRYACGU", "ACGUACGU"),
+    ]:
+        rows = tool.align(kind, [first, second])
+        assert [row.replace("-", "") for row in rows] == [first, second]
 
 
 def test_limits():

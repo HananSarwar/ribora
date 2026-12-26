@@ -10,6 +10,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 
 import { Layout } from "./components/Layout";
 import { ComingSoon } from "./pages/ComingSoon";
+import { ComparePage } from "./pages/ComparePage";
 import { ResultsPage } from "./pages/results/ResultsPage";
 import { StartPage } from "./pages/StartPage";
 
@@ -19,6 +20,7 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<StartPage />} />
+          <Route path="tools/compare" element={<ComparePage />} />
           <Route path="projects/:projectId" element={<ResultsPage />} />
           <Route path="*" element={<ComingSoon />} />
         </Route>

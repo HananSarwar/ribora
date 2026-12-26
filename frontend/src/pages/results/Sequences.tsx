@@ -9,7 +9,7 @@ export function Sequences({ comparison: { rows, names } }: { comparison: Compari
       <StepTitle>Sequences we used</StepTitle>
       <Table
         label="Sequences used"
-        head={["Species", "UniProt ID", "Length"]}
+        head={[rows.every(({ species }) => species) ? "Species" : "Name", "UniProt ID", "Length"]}
         rows={rows.map((row, i) => ({
           key: row.sequence_id,
           cells: [

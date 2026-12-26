@@ -29,6 +29,7 @@
   --diff: #f5cb78;
   --on-diff: #2a1e05;
   --same-spot: #3a5680;
+  --track: rgba(176, 204, 255, 0.2);
   --bad: #ffb5a3;
   --h1: #4c93dc;
   --h2: #8a73e0;
@@ -71,6 +72,7 @@
   --diff: #ffc034;
   --on-diff: #241900;
   --same-spot: #c6dcff;
+  --track: rgba(100, 130, 240, 0.22);
   --bad: #a62c14;
   --h1: #4fa8ff;
   --h2: #9a7bff;
@@ -188,6 +190,21 @@
   height: 100%;
   filter: hue-rotate(var(--hue)) blur(var(--blur));
   animation: hue 18s linear infinite;
+}
+/* In the light theme, full-colour cells need something dark behind them. */
+[data-theme="light"] .cells-vivid {
+  isolation: isolate;
+}
+[data-theme="light"] .cells-vivid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -70px;
+  right: -90px;
+  width: 620px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(10, 32, 120, 0.92), rgba(24, 72, 210, 0.78) 52%, rgba(92, 92, 255, 0.38) 76%, transparent);
 }
 .helix {
   max-width: none;

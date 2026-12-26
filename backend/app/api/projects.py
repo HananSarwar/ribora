@@ -13,8 +13,11 @@ from app.models import Project, Sequence
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
 class ProjectIn(BaseModel):
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    title: Title
 
 
 class ProjectOut(BaseModel):

@@ -10,13 +10,27 @@ export type Row = {
   aligned: string;
 };
 
+export type ToolId = "clustalo" | "mafft";
+
+/** "given" keeps the order, "similar" sorts by likeness to the first. */
+export type Order = "given" | "similar";
+
+/** A UniProt entry, or a sequence the user pasted. */
+export type Item = { accession: string } | { name: string; residues: string };
+
 type Run<Result> = { id: string; tool_version: string | null; result: Result };
 
 export type Project = { id: string; title: string; created_at: string };
 
 export type Results = {
   project: Project;
-  alignment: Run<{ rows: Row[] }> | null;
+  alignment:
+    | (Run<{ rows: Row[] }> & {
+        tool_id: ToolId;
+        /** Missing in the first alignments, which were all proteins. */
+        settings: { kind?: "protein" | "dna" | "rna" };
+      })
+    | null;
   tree: Run<{ newick: string }> | null;
 };
 
@@ -46,13 +60,9 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 
 export const api = {
   projects: () => request<Project[]>("/projects"),
-  createProject: (title: string) => request<Project>("/projects", { title }),
-  addFromUniprot: (projectId: string, accession: string) =>
-    request<{ id: string }>(`/projects/${projectId}/sequences/uniprot`, { accession }),
-  align: (projectId: string, sequenceIds: string[]) =>
-    request<{ id: string }>(`/projects/${projectId}/alignments`, { sequence_ids: sequenceIds }),
-  drawTree: (projectId: string, alignmentRunId: string) =>
-    request<{ id: string }>(`/projects/${projectId}/trees`, { alignment_run_id: alignmentRunId }),
+  /** Save the sequences in a new project, line them up and draw their tree. */
+  compare: (body: { items: Item[]; title?: string; tool?: ToolId; order?: Order }) =>
+    request<Project>("/comparisons", body),
   results: (projectId: string) =>
     request<Results>(`/projects/${encodeURIComponent(projectId)}/results`),
 };

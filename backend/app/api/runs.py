@@ -16,6 +16,8 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["runs"])
 
 class AlignmentIn(BaseModel):
     sequence_ids: list[uuid.UUID]
+    tool: alignments.ToolId = "clustalo"
+    order: alignments.Order = "given"
 
 
 class TreeIn(BaseModel):
@@ -61,13 +63,14 @@ def get_results(project: CurrentProject, session: SessionDep) -> dict[str, Any]:
             .where(WorkflowStep.workflow_id == newest, StepRun.is_selected)
         )
     }
-    return {"project": project, "alignment": runs.get("clustalo"), "tree": runs.get("fasttree")}
+    alignment = next((runs[tool] for tool in alignments.ALIGNERS if tool in runs), None)
+    return {"project": project, "alignment": alignment, "tree": runs.get("fasttree")}
 
 
 @router.post("/alignments", status_code=201, response_model=RunOut)
 def create_alignment(body: AlignmentIn, project: CurrentProject, session: SessionDep) -> StepRun:
-    """Line up sequences of this project with Clustal Omega."""
-    return alignments.align(session, project.id, body.sequence_ids)
+    """Line up sequences of this project."""
+    return alignments.align(session, project.id, body.sequence_ids, body.tool, body.order)
 
 
 @router.post("/trees", response_model=RunOut)

@@ -24,7 +24,7 @@ const countText = (count: number) =>
   count === 0 ? "identical" : count === 1 ? "1 change" : `${count} changes`;
 
 export function FamilyTree({
-  comparison: { rows, names, regions, total },
+  comparison: { rows, names, reference: referenceName, regions, total },
   newick,
 }: {
   comparison: Comparison;
@@ -58,11 +58,13 @@ export function FamilyTree({
 
   return (
     <>
-      <StepTitle>Family tree of {inSentence(reference.name)}</StepTitle>
+      <StepTitle>
+        Family tree{reference.species && ` of ${inSentence(reference.name)}`}
+      </StepTitle>
       <div>
         <svg
           role="group"
-          aria-label={`Family tree, from closest to ${inSentence(names[0]!)}: ${leaves.map(({ leaf }) => names[leaf!]).join(", ")}`}
+          aria-label={`Family tree, from closest to ${referenceName}: ${leaves.map(({ leaf }) => names[leaf!]).join(", ")}`}
           viewBox={`0 0 720 ${height}`}
           className="h-auto w-full"
         >
@@ -158,7 +160,7 @@ export function FamilyTree({
           <ul className="sr-only">
             {regions.map((region, i) => (
               <li key={region.from}>
-                {region.name}: {found[picked]![i]!.map(describeChange).join(", ") || "no change"}
+                {region.name || name}: {found[picked]![i]!.map(describeChange).join(", ") || "no change"}
               </li>
             ))}
           </ul>

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.alignments import ALIGNERS
 from app.models import StepRun, Workflow, WorkflowStep
 from app.tools import fasttree
 from app.tools.errors import InvalidInput, NotFound
@@ -23,7 +24,7 @@ def draw(session: Session, project_id: uuid.UUID, alignment_run_id: uuid.UUID) -
     )
     if alignment is None:
         raise NotFound("Alignment not found")
-    if alignment.tool_id != "clustalo" or alignment.status != "done":
+    if alignment.tool_id not in ALIGNERS or alignment.status != "done":
         raise InvalidInput("A tree needs a finished alignment.")
 
     saved = session.scalar(

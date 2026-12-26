@@ -48,7 +48,13 @@ def test_migrations_match_the_models(engine, alembic_config):
 
 
 def test_tools_are_ready(session):
-    assert set(session.scalars(select(Tool.id))) == {"uniprot", "blast", "clustalo", "fasttree"}
+    assert set(session.scalars(select(Tool.id))) == {
+        "uniprot",
+        "blast",
+        "clustalo",
+        "fasttree",
+        "mafft",
+    }
 
 
 def test_ai_and_user_runs_are_both_kept(session, step):

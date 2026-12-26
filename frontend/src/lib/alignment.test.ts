@@ -29,6 +29,7 @@ test("regions follow the reference across gaps", () => {
 
 test("without parts the whole alignment is one region", () => {
   expect(regions(row("MA-L"))).toEqual([{ name: "Insulin", from: 0, to: 4 }]);
+  expect(regions(row("MA", { species: null }))[0]!.name).toBe("");
   expect(finishedLength(row("MA-L"))).toBe(3);
 });
 

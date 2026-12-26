@@ -20,7 +20,9 @@ export function regions(reference: Row): Region[] {
   const columns = [...reference.aligned].flatMap((letter, i) => (letter === "-" ? [] : [i]));
   const parts = reference.parts ?? [];
   if (parts.length === 0) {
-    return [{ name: reference.name, from: 0, to: reference.aligned.length }];
+    // The user's own sequence has no parts to name.
+    const name = reference.species ? reference.name : "";
+    return [{ name, from: 0, to: reference.aligned.length }];
   }
   return parts.map((part) => ({
     name: part.name,
