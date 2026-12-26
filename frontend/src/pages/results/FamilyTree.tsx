@@ -10,7 +10,7 @@ import {
 } from "../../lib/alignment";
 import { layout, LEAF_X, parseNewick, rootInMiddle, route } from "../../lib/tree";
 import { Letters } from "./Letters";
-import { StepTitle } from "./Table";
+import { StepTitle } from "../../components/Table";
 import type { Comparison } from "./texts";
 
 const MAX_NAME = 14;

@@ -44,6 +44,8 @@ class RunOut(BaseModel):
 class ResultsOut(BaseModel):
     project: ProjectOut
     status: str | None
+    # Similar proteins that BLAST found.
+    matches: RunOut | None
     alignment: RunOut | None
     tree: RunOut | None
 
@@ -70,9 +72,12 @@ def get_results(project: CurrentProject, session: SessionDep) -> dict[str, Any]:
     workflow = queue.newest(session, project.id)
     runs = queue.selected_runs(session, workflow.id) if workflow else []
     done = {run.tool_id: run for run in runs if run.status == "done"}
+    # The last step of a search returns the matches together with facts about them.
+    matches = runs[-1] if "blast" in done and runs[-1].status == "done" else None
     return {
         "project": project,
         "status": workflow.status if workflow else None,
+        "matches": matches,
         "alignment": next((done[tool] for tool in ALIGNERS if tool in done), None),
         "tree": done.get("fasttree"),
     }

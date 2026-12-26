@@ -1,8 +1,8 @@
+import type { StepTexts } from "../../components/StepView";
 import type { Region } from "../../lib/alignment";
 import type { Row } from "../../lib/api";
 
 export type StepId = "sequences" | "similar" | "linedUp" | "tree";
-export type Lang = "en" | "ur";
 
 /** What every step compares: each row with the first one, inside the regions. */
 export type Comparison = {
@@ -20,7 +20,7 @@ export type Comparison = {
 export function stepTexts(
   step: StepId,
   { rows, reference, thing, aligner }: Comparison,
-): { explain: Record<Lang, string>; why: string } {
+): StepTexts {
   // Pasted sequences need not be from different species.
   const row = rows.every(({ species }) => species) ? "species" : "sequence";
   switch (step) {

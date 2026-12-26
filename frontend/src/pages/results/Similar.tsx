@@ -1,5 +1,5 @@
 import { changes, inSentence } from "../../lib/alignment";
-import { StepTitle, Table } from "./Table";
+import { StepTitle, Table } from "../../components/Table";
 import type { Comparison } from "./texts";
 
 export function Similar({ comparison: { rows, names, reference: name, regions, total } }: { comparison: Comparison }) {

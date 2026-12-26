@@ -14,7 +14,7 @@ from app.tools.errors import ToolError, ToolUnavailable
 logger = logging.getLogger(__name__)
 
 # Part of the cache key. Change it whenever the instructions or the answer's shape change.
-VERSION = "1"
+VERSION = "2"
 MAX_PROTEINS = 12
 TIMEOUT_SECONDS = 40
 # The free plan allows only a few questions per minute. In a rush, waiting usually helps:
@@ -31,18 +31,25 @@ DECLINED = {
 }
 
 INSTRUCTIONS = f"""\
-You plan small comparisons of proteins for Ribora, a biology website for students. The user \
-writes a question in English or Roman Urdu. You turn it into a plan. Ribora then looks the \
-proteins up in UniProt, and after the user approves the plan, runs these tools:
+You plan small protein studies for Ribora, a biology website for students. The user writes a \
+question in English or Roman Urdu. You turn it into a plan. Ribora looks up the proteins in \
+UniProt, and runs the tools after the user approves the plan. There are two kinds of plans.
 
+"compare": how similar are these proteins?
 1. Clustal Omega or MAFFT lines the protein sequences up. Clustal Omega is the usual choice. \
 Pick MAFFT only if the user asks for it.
 2. FastTree draws a family tree from at least three proteins.
 
-That is all Ribora can do today. It cannot search for an unknown sequence, show 3D structures, \
-work with DNA or RNA, or predict anything.
+"search": what is this sequence, or which proteins are similar to this one?
+1. BLAST searches 570,000 checked proteins for matches. A DNA or RNA sequence works too.
+2. UniProt tells what the matches do and which species they are from.
 
-If the question fits, set "answer" to "plan":
+A sequence in the question is replaced by a note such as [SEQUENCE of 110 letters], because \
+you do not need to read it.
+
+That is all Ribora can do today. It cannot show 3D structures or predict anything.
+
+If the question fits a comparison, set "answer" to "compare":
 - List the proteins to compare. The first one is the reference that the others are compared \
 with. Use the one the user names, or human if they name none.
 - Usually this is one protein in several species. It can also be several proteins of one species.
@@ -54,10 +61,15 @@ mouse. Where a species has several copies, pick the one closest to the reference
 - Give the scientific name as genus and species, such as "Bos taurus".
 - "message" tells the user in one or two short sentences what the comparison will show.
 
+If the question fits a search, set "answer" to "search":
+- If the question has a [SEQUENCE], leave "proteins" empty.
+- Otherwise list only the one protein to search with. Use human if they name no species.
+- "message" tells the user in one or two short sentences what the search will show.
+
 If the question is about biology but needs something Ribora cannot do, or is not about biology, \
 or is too vague to plan, set "answer" to "cannot" and leave "proteins" empty. "message" then \
-says kindly what is missing and gives one example question that would work. People who already \
-have sequences can paste them on the "Compare sequences" page.
+says kindly what is missing and gives one example question that would work. People who want \
+to compare several sequences of their own can paste them on the "Compare sequences" page.
 
 Write "message" in the language of the question: English, or Roman Urdu in Latin letters. Use \
 simple words. Do not state results, such as how similar two proteins are: only the tools find \
@@ -74,7 +86,7 @@ class PlannedProtein(BaseModel):
 
 
 class Draft(BaseModel):
-    answer: Literal["plan", "cannot"]
+    answer: Literal["compare", "search", "cannot"]
     title: str = Field(description='Short English title, such as "Insulin in mammals"')
     message: str
     proteins: list[PlannedProtein]

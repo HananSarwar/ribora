@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { api } from "../../lib/api";
 import { EXAMPLES } from "./cards";
 
-const MAX_LETTERS = 1000;
+const MAX_LETTERS = 3000;
 
 export function QuestionForm() {
   const navigate = useNavigate();

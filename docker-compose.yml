@@ -36,6 +36,19 @@ services:
       db:
         condition: service_healthy
 
+  # Downloads the protein library for BLAST at the first start, and then stops. Until it is
+  # ready, everything but BLAST works.
+  blast-library:
+    build:
+      context: .
+      target: backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      - ./backend/app:/code/app:ro
+      - blast_library:/blast
+    command: python -m app.blast_library
+
   # Runs the biology tools. More people at once need more of these:
   # docker compose up --scale worker=6
   worker:
@@ -49,6 +62,7 @@ services:
       AI_CALLS_PER_DAY: ${AI_CALLS_PER_DAY:-200}
     volumes:
       - ./backend/app:/code/app:ro
+      - blast_library:/blast:ro
     command: python -m app.worker
     restart: unless-stopped
     # Time to finish the step it is working on.
@@ -75,5 +89,6 @@ services:
         condition: service_healthy
 
 volumes:
+  blast_library:
   db_data:
   node_modules:

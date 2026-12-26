@@ -1,5 +1,6 @@
 import { finishedLength, fullLength } from "../../lib/alignment";
-import { StepTitle, Table } from "./Table";
+import { UniprotLink } from "../../components/UniprotLink";
+import { StepTitle, Table } from "../../components/Table";
 import type { Comparison } from "./texts";
 
 export function Sequences({ comparison: { rows, names } }: { comparison: Comparison }) {
@@ -15,14 +16,7 @@ export function Sequences({ comparison: { rows, names } }: { comparison: Compari
           cells: [
             names[i],
             row.accession ? (
-              <a
-                href={`https://www.uniprot.org/uniprotkb/${row.accession}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-me underline underline-offset-3"
-              >
-                {row.accession}
-              </a>
+              <UniprotLink accession={row.accession} />
             ) : (
               "Your own"
             ),

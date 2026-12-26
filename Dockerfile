@@ -8,7 +8,7 @@ WORKDIR /code
 
 # Biology tools the app runs itself.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends clustalo fasttree mafft \
+    && apt-get install -y --no-install-recommends clustalo fasttree mafft ncbi-blast+ \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt .
@@ -18,7 +18,8 @@ COPY backend/alembic.ini .
 COPY backend/migrations ./migrations
 COPY backend/app ./app
 
-RUN useradd --no-create-home ribora
+# The folder for the protein library. A new Docker volume copies its owner.
+RUN useradd --no-create-home ribora && mkdir /blast && chown ribora /blast
 USER ribora
 
 

@@ -1,10 +1,13 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router";
 
 import { Body, Hero } from "../components/Hero";
+import { SequenceField } from "../components/SequenceField";
+import { SequenceHelp } from "../components/SequenceHelp";
 import { api, type AlignerId, type Order } from "../lib/api";
-import { read, write } from "../lib/fasta";
+import { read } from "../lib/fasta";
 import { TOOL_NAMES } from "../lib/tools";
+import { useSequenceText } from "../lib/useSequenceText";
 
 // The B chain of insulin.
 const EXAMPLE = `>Human
@@ -25,35 +28,19 @@ const ALIGNERS: { id: AlignerId; text: string }[] = [
   { id: "mafft", text: "Fast, also good for many sequences" },
 ];
 
-const SMALL_BUTTON = "button-outline glass min-h-11! text-[15px]";
-const CODE = "glass rounded-lg p-3 font-mono text-[15px]";
 
 export function ComparePage() {
   const navigate = useNavigate();
   // "Do this step myself" on the Results screen brings a project along.
-  const projectId = useSearchParams()[0].get("project");
-  const [text, setText] = useState(projectId ? "" : EXAMPLE);
+  const { text, setText, error: loadError } = useSequenceText(EXAMPLE);
   const [tool, setTool] = useState<AlignerId>("clustalo");
   const [order, setOrder] = useState<Order>("given");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string>();
 
-  useEffect(() => {
-    if (!projectId) return;
-    let current = true;
-    api.items(projectId).then(
-      (saved) => {
-        // Keep what the user may have typed in the meantime.
-        if (current) setText((typed) => typed || write(saved));
-      },
-      (problem: Error) => current && setError(problem.message),
-    );
-    return () => {
-      current = false;
-    };
-  }, [projectId]);
-
-  const { items, problem, fix } = read(text);
+  const reading = read(text, { fewest: 2, most: 20 });
+  const { items, problem } = reading;
+  const shownError = error ?? loadError;
 
   function edit(value: string) {
     setText(value);
@@ -91,48 +78,15 @@ export function ComparePage() {
             onSubmit={start}
             className="panel glass flex min-w-0 flex-[999_1_560px] flex-col gap-5.5 p-6 max-[760px]:flex-[1_1_100%] max-[760px]:p-4"
           >
-            <div className="flex flex-col gap-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="sequences" className="text-lg font-semibold">
-                  Your sequences
-                </label>
-                <div className="flex gap-2">
-                  <button type="button" className={SMALL_BUTTON} onClick={() => edit(EXAMPLE)}>
-                    Use example
-                  </button>
-                  <button type="button" className={SMALL_BUTTON} onClick={() => edit("")}>
-                    Clear
-                  </button>
-                </div>
-              </div>
-              <textarea
-                id="sequences"
-                aria-describedby="check"
-                rows={11}
-                spellCheck={false}
-                autoCapitalize="off"
-                placeholder=">Human"
-                value={text}
-                onChange={(event) => edit(event.target.value)}
-                className={`w-full resize-y rounded-[10px] border-[1.5px] bg-field p-3.5 font-mono text-[15px] leading-normal placeholder:text-mut ${problem ? "border-bad" : "border-me"}`}
-              />
-              <p
-                id="check"
-                aria-live="polite"
-                className={`font-semibold [overflow-wrap:anywhere] ${problem ? "text-bad" : "text-me"}`}
-              >
-                {problem ?? `${items.length} sequences found. Ready to run.`}
-              </p>
-              {fix && (
-                <button
-                  type="button"
-                  onClick={() => edit(fix.text)}
-                  className="fill-me min-h-10 self-start rounded-lg px-4 text-[15px] font-semibold"
-                >
-                  {fix.label}
-                </button>
-              )}
-            </div>
+            <SequenceField
+              label="Your sequences"
+              rows={11}
+              text={text}
+              example={EXAMPLE}
+              reading={reading}
+              readyMessage={`${items.length} sequences found. Ready to run.`}
+              onChange={edit}
+            />
 
             <fieldset className="min-w-0">
               <legend className="pb-2.5 text-lg font-semibold">Tool</legend>
@@ -186,38 +140,14 @@ export function ComparePage() {
             >
               {starting ? "Starting…" : "Line them up"}
             </button>
-            {error && (
+            {shownError && (
               <p role="alert" className="font-semibold text-bad">
-                {error}
+                {shownError}
               </p>
             )}
           </form>
 
-          <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
-            <section className="flex flex-col gap-2 rounded-[14px] bg-same-spot p-5.5">
-              <h2 className="font-display text-xl leading-tight font-semibold">
-                How to write a sequence
-              </h2>
-              <p>Start with &gt; and a name. Put the letters on the next line.</p>
-              <pre className={CODE}>{">Human\nFVNQHLCGSHLVEA"}</pre>
-              <p>Or write only a UniProt ID. We get the name and the letters for you.</p>
-              <pre className={CODE}>P01308</pre>
-            </section>
-            <section className="flex flex-col gap-3 rounded-[14px] bg-ai-soft p-5.5">
-              <h2 className="font-display text-xl leading-tight font-semibold text-ai-ink">
-                Not sure what to pick?
-              </h2>
-              <p className="text-ai-text">
-                Tell the AI what you need and it will fill this in for you.
-              </p>
-              <Link
-                to="/"
-                className="flex min-h-12 items-center justify-center rounded-[10px] bg-ai-fill px-5.5 text-[17px] font-semibold text-on-ai"
-              >
-                Ask AI instead
-              </Link>
-            </section>
-          </aside>
+          <SequenceHelp />
         </div>
       </Body>
     </>

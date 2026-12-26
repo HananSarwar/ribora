@@ -12,7 +12,8 @@ const protein = (species: string, name = "Insulin") => ({
 });
 
 const plan: Plan = {
-  possible: true,
+  task: "compare",
+  sequence: null,
   message: "",
   aligner: "mafft",
   draw_tree: true,
@@ -37,4 +38,11 @@ test("the first step names the protein if there is only one", () => {
 test("proteins of one species are told apart", () => {
   const proteins = [protein("Human"), protein("Human", "Myoglobin"), protein("Cow")];
   expect(proteinLabels(proteins)).toEqual(["Human: Insulin", "Human: Myoglobin", "Cow"]);
+});
+
+test("a search gets the protein first, unless the question has a sequence", () => {
+  const titles = (changes: Partial<Plan>) =>
+    chooseSteps({ ...plan, task: "search", ...changes }, 1).map(({ title }) => title);
+  expect(titles({})).toEqual(["Get human insulin", "Search for matches", "Read the facts"]);
+  expect(titles({ proteins: [], sequence: "MALW" })).toEqual(["Search for matches", "Read the facts"]);
 });

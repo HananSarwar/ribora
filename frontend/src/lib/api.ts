@@ -11,7 +11,7 @@ export type Row = {
 };
 
 export type AlignerId = "clustalo" | "mafft";
-export type ToolId = "uniprot" | AlignerId | "fasttree";
+export type ToolId = "uniprot" | "blast" | AlignerId | "fasttree";
 
 /** "given" keeps the order, "similar" sorts by likeness to the first. */
 export type Order = "given" | "similar";
@@ -49,11 +49,13 @@ export type PlannedProtein = {
 };
 
 export type Plan = {
-  /** False when the AI explains in `message` why it cannot plan this. */
-  possible: boolean;
+  /** "cannot" when the AI explains in `message` why it cannot plan this. */
+  task: "compare" | "search" | "cannot";
   message: string;
   aligner: AlignerId;
   draw_tree: boolean;
+  /** The sequence to search with, if the question had one. */
+  sequence: string | null;
   /** The first one is the reference and always takes part. */
   proteins: PlannedProtein[];
   /** What UniProt does not have. */
@@ -69,9 +71,37 @@ export type PlanProgress = {
   plan: Plan | null;
 };
 
+export type Hit = {
+  accession: string;
+  name: string;
+  species: string;
+  /** Per cent of the letters that are the same, where the two match. */
+  identity: number;
+  /** Per cent of the searched sequence that takes part in the match. */
+  coverage: number;
+  evalue: number;
+};
+
+export type Matches = {
+  query: {
+    name: string;
+    species: string | null;
+    accession: string | null;
+    kind: "protein" | "dna" | "rna";
+    letters: number;
+  };
+  /** The best ones first. */
+  hits: Hit[];
+  /** Versions of BLAST and of the library, for reports. */
+  searched_with: string;
+  /** What the best known match does in the body. */
+  function: { accession: string; text: string } | null;
+};
+
 export type Results = {
   project: Project;
   status: Status | null;
+  matches: Run<Matches> | null;
   alignment:
     | (Run<{ rows: Row[] }> & {
         tool_id: AlignerId;
@@ -135,7 +165,9 @@ export const api = {
   /** Queue a comparison in a new project. Follow it with `progress`. */
   compare: (body: { items: Item[]; title?: string; tool?: AlignerId; order?: Order }) =>
     post<Project>("/comparisons", body),
-  /** What the user entered for a comparison. */
+  /** Queue a search for similar proteins in a new project. Follow it with `progress`. */
+  search: (item: Item) => post<Project>("/searches", item),
+  /** What the user entered for a comparison or search. */
   items: (projectId: string) => get<Item[]>(`${projectPath(projectId)}/items`),
   progress: (projectId: string) => get<Progress>(`${projectPath(projectId)}/progress`),
   results: (projectId: string) => get<Results>(`${projectPath(projectId)}/results`),

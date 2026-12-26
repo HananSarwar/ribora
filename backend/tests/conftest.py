@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import httpx2
@@ -13,6 +14,7 @@ from app.config import get_settings
 from app.db import get_session
 from app.main import app
 from app.models import Project, User
+from app.tools import blast
 
 TEST_DB = "ribora_test"
 
@@ -109,6 +111,10 @@ class FakeUniprot:
             raise self.answer
         if self.answer:
             return self.answer
+        if request.url.path.endswith("/accessions"):
+            wanted = request.url.params["accessions"].split(",")
+            entries = [self.answers[one] for one in wanted if one in self.answers]
+            return httpx2.Response(200, json={"results": entries})
         if request.url.path.endswith("/search"):
             query = request.url.params["query"]
             entries = [entry for part, entry in self.found.items() if part in query]
@@ -126,6 +132,32 @@ def entry(accession, name="Insulin", species="Human", residues="MALWMRLLPL"):
         "sequence": {"value": residues},
         "features": [],
     }
+
+
+LIBRARY = {
+    "P01308 Insulin OS=Homo sapiens OX=9606 GN=INS PE=1 SV=1": HUMAN,
+    "P01317 Insulin OS=Bos taurus OX=9913 GN=INS PE=1 SV=2": COW,
+    "P99999 Cytochrome c OS=Homo sapiens OX=9606 GN=CYCS PE=1 SV=2": "MGDVEKGKKIFIMKCSQCHTVEKGGKHKTGPNLHGLFGRKTGQAPGYSYTAANKNKGIIW",
+}
+
+
+@pytest.fixture(scope="session")
+def small_library(tmp_path_factory):
+    """A real BLAST database with three proteins."""
+    folder = tmp_path_factory.mktemp("blast")
+    proteins = "".join(
+        f">sp|{title.replace(' ', '|X ', 1)}\n{residues}\n" for title, residues in LIBRARY.items()
+    )
+    command = ["makeblastdb", "-dbtype", "prot", "-parse_seqids", "-title", "Small", "-in", "-"]
+    command += ["-out", str(folder / blast.DATABASE_NAME)]
+    subprocess.run(command, input=proteins, text=True, check=True, capture_output=True)
+    (folder / blast.RELEASE_FILE).write_text("2026_04")
+    return folder
+
+
+@pytest.fixture
+def library(small_library, monkeypatch):
+    monkeypatch.setattr(get_settings(), "blast_library", str(small_library))
 
 
 @pytest.fixture

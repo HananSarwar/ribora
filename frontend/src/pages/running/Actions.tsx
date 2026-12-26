@@ -10,11 +10,13 @@ const OUTLINE = `${BUTTON} glass border-[1.5px] border-me text-me`;
 export function Actions({
   projectId,
   status,
+  isSearch,
   onStop,
   onRetry,
 }: {
   projectId: string;
   status: Status | null;
+  isSearch: boolean;
   onStop: () => void;
   onRetry: () => void;
 }) {
@@ -43,8 +45,11 @@ export function Actions({
           <button type="button" className={MAIN} onClick={onRetry}>
             Run again
           </button>
-          <Link to={`/tools/compare?project=${projectId}`} className={OUTLINE}>
-            Change the sequences
+          <Link
+            to={`/tools/${isSearch ? "similar" : "compare"}?project=${projectId}`}
+            className={OUTLINE}
+          >
+            {isSearch ? "Change the sequence" : "Change the sequences"}
           </Link>
         </div>
       );

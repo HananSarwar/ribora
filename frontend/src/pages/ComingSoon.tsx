@@ -12,6 +12,9 @@ export function ComingSoon() {
           <Link to="/tools/compare" className="button-outline glass">
             Compare sequences
           </Link>
+          <Link to="/tools/similar" className="button-outline glass">
+            Find similar sequences
+          </Link>
           <Link to="/" className="button-outline glass">
             Go to Home
           </Link>

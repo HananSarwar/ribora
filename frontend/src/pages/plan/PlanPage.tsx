@@ -28,11 +28,12 @@ export function PlanPage() {
     }
   }
 
+  const canRun = value?.plan != null && value.plan.task !== "cannot";
   const waiting = !error && (!value || !isFinished(value.status));
   const problem = error ?? value?.error ?? retryError;
   const title = waiting
     ? "Making a plan…"
-    : value?.plan?.possible
+    : canRun
       ? "Here is the plan. Is it right?"
       : value?.plan
         ? "Let us try another question"
@@ -60,8 +61,10 @@ export function PlanPage() {
                 : "The AI chooses the proteins and tools. This takes a few seconds."}
           </div>
         )}
-        {value?.plan?.possible && <PlanReview projectId={projectId} question={value.question} plan={value.plan} />}
-        {value?.plan && !value.plan.possible && (
+        {value?.plan && canRun && (
+          <PlanReview projectId={projectId} question={value.question} plan={value.plan} />
+        )}
+        {value?.plan && !canRun && (
           <p className="max-w-[66ch] rounded-[14px] bg-ai-soft px-6 py-5.5 text-lg text-ai-text">
             {value.plan.message}
           </p>
@@ -71,7 +74,7 @@ export function PlanPage() {
             {problem}
           </p>
         )}
-        {!waiting && !value?.plan?.possible && (
+        {!waiting && !canRun && (
           <div className="flex flex-wrap gap-3">
             {value?.status === "failed" && (
               <button

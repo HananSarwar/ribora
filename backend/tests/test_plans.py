@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.models import AiCall
 from app.tools import planner
 from app.tools import uniprot as uniprot_tool
-from tests.conftest import entry
+from tests.conftest import COW, HUMAN, entry
 
 QUESTION = "Compare insulin in human, cow and mouse"
 
@@ -26,7 +26,7 @@ def protein(species, scientific_name, gene="INS", chosen=True, name="Insulin"):
 
 
 PLAN = {
-    "answer": "plan",
+    "answer": "compare",
     "title": "Insulin in mammals",
     "message": "This shows which letters changed.",
     "proteins": [
@@ -185,11 +185,45 @@ def test_a_question_we_cannot_plan(api, ask, gemini):
     gemini.plan = CANNOT
     project = ask("What is the weather?")
     answer = api.get(f"{project}/plan").json()
-    assert (answer["plan"]["possible"], answer["plan"]["message"]) == (
-        False,
+    assert (answer["plan"]["task"], answer["plan"]["message"]) == (
+        "cannot",
         "Ask me about proteins.",
     )
     assert approve(api, project).status_code == 422
+
+
+def test_searching_with_a_sequence_in_the_question(api, ask, work, gemini, library):
+    gemini.plan = PLAN | {"answer": "search", "title": "A mystery", "proteins": []}
+    question = f"Yeh sequence kis ka hai?\n{HUMAN[:60]}\n{HUMAN[60:105]}\n{HUMAN[105:]}\nBatao"
+    project = ask(question)
+    # The AI never sees the letters, and we search with exactly the ones we got.
+    sent = gemini.requests[0]["contents"][0]["parts"][0]["text"]
+    assert sent == "Yeh sequence kis ka hai?\n[SEQUENCE of 110 letters]\nBatao"
+    plan = api.get(f"{project}/plan").json()["plan"]
+    assert (plan["task"], plan["sequence"], plan["proteins"]) == ("search", HUMAN, [])
+
+    assert approve(api, project).status_code == 204
+    work()
+    results = api.get(f"{project}/results").json()
+    assert results["matches"]["result"]["hits"][0]["accession"] == "P01308"
+    assert results["project"]["title"] == "A mystery"
+
+
+def test_searching_with_a_protein(api, ask, work, gemini, library):
+    gemini.plan = PLAN | {"answer": "search"}
+    project = ask("What is similar to human insulin?")
+    plan = api.get(f"{project}/plan").json()["plan"]
+    assert [row["accession"] for row in plan["proteins"]] == ["P01308"]
+    approve(api, project, "P01308")
+    work()
+    steps = api.get(f"{project}/progress").json()["steps"]
+    assert [step["tool_id"] for step in steps] == ["uniprot", "blast", "uniprot"]
+
+
+def test_two_sequences_in_the_question(api, ask, gemini):
+    project = ask(f"Compare {HUMAN} with {COW}")
+    assert "more than one sequence" in api.get(f"{project}/plan").json()["error"]
+    assert gemini.requests == []
 
 
 def test_what_we_send(ask, gemini):
@@ -197,7 +231,11 @@ def test_what_we_send(ask, gemini):
     request = gemini.requests[0]
     assert request["contents"][0]["parts"] == [{"text": QUESTION}]
     config = request["generationConfig"]
-    assert config["responseJsonSchema"]["properties"]["answer"]["enum"] == ["plan", "cannot"]
+    assert config["responseJsonSchema"]["properties"]["answer"]["enum"] == [
+        "compare",
+        "search",
+        "cannot",
+    ]
     assert config["thinkingConfig"] == {"thinking_level": "LOW"}
 
 
@@ -292,7 +330,7 @@ def test_a_project_without_a_question(api, compare):
     assert approve(api, project, "P01308").status_code == 422
 
 
-@pytest.mark.parametrize("question", ["", "   ", "x" * 1001, "a\x00b"])
+@pytest.mark.parametrize("question", ["", "   ", "x" * 3001, "a\x00b"])
 def test_questions_of_the_wrong_shape(api, question):
     assert api.post("/questions", json={"question": question}).status_code == 422
 

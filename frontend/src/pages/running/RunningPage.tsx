@@ -92,6 +92,7 @@ export function RunningPage() {
                 <Actions
                   projectId={projectId}
                   status={progress.status}
+                  isSearch={progress.steps.some((step) => step.tool_id === "blast")}
                   onStop={() => change(api.stop)}
                   onRetry={() => change(api.retry)}
                 />

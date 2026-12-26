@@ -1,6 +1,7 @@
 """Stands in for the Gemini API, to try Ribora without a key.
 
-It understands nothing: every question gets the same plan. See README.md.
+It understands almost nothing: a question with a sequence gets a search, and every other
+question gets the same comparison. See README.md.
 """
 
 import json
@@ -16,10 +17,10 @@ SPECIES = [
     ("Mouse", "Mus musculus", "Ins2", True),
     ("Guinea pig", "Cavia porcellus", "INS", False),
 ]
-PLAN = {
-    "answer": "plan",
+COMPARISON = {
+    "answer": "compare",
     "title": "Practice: insulin in mammals",
-    "message": "This is the practice AI. It gives this insulin plan for every question.",
+    "message": "This is the practice AI. It gives this insulin plan for every question without a sequence.",
     "proteins": [
         {
             "protein": "Insulin",
@@ -33,15 +34,23 @@ PLAN = {
     "aligner": "clustalo",
     "draw_tree": True,
 }
+SEARCH = COMPARISON | {
+    "answer": "search",
+    "title": "Practice: unknown sequence",
+    "message": "This is the practice AI. It searches for every sequence it gets.",
+    "proteins": [],
+}
 
 
 class PracticeAi(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
-        self.rfile.read(int(self.headers["Content-Length"]))
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        question = request["contents"][0]["parts"][0]["text"]
+        plan = SEARCH if "[SEQUENCE of" in question else COMPARISON
         answer = {
             "candidates": [
                 {
-                    "content": {"role": "model", "parts": [{"text": json.dumps(PLAN)}]},
+                    "content": {"role": "model", "parts": [{"text": json.dumps(plan)}]},
                     "finishReason": "STOP",
                 }
             ],

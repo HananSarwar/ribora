@@ -13,7 +13,7 @@ router = APIRouter(tags=["plans"])
 
 
 class QuestionIn(BaseModel):
-    question: Annotated[str, text_of(1000)]
+    question: Annotated[str, text_of(3000)]
 
 
 class ProteinOut(BaseModel):
@@ -25,11 +25,13 @@ class ProteinOut(BaseModel):
 
 
 class PlanOut(BaseModel):
-    # False when the AI explains in `message` why it cannot plan this.
-    possible: bool
+    # "cannot" when the AI explains in `message` why it cannot plan this.
+    task: str
     message: str
     aligner: str
     draw_tree: bool
+    # The sequence to search with, if the question had one.
+    sequence: str | None
     # The first one is the reference and always takes part.
     proteins: list[ProteinOut]
     # What UniProt does not have.

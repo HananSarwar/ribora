@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 
-import { read, write } from "./fasta";
+import { read as readWithin, write } from "./fasta";
+
+const read = (text: string) => readWithin(text, { fewest: 2, most: 20 });
 
 test("reads names, letters and UniProt IDs in any mix", () => {
   const text = ">Guinea_pig\r\nfvsr hl\r\nCG-S*\n\nP01308, p01315\n>Cow\nP01317\n> Pig\nFVNQ\n";
@@ -50,4 +52,10 @@ test.each([
 test("writes what it can read", () => {
   const text = "P01308\n>Pig\nFVNQ";
   expect(write([{ accession: "P01308" }, { name: "Pig", residues: "FVNQ" }])).toBe(text);
+});
+
+test("a search takes exactly one sequence", () => {
+  const one = (text: string) => readWithin(text, { fewest: 1, most: 1 });
+  expect(one("P01308").items).toEqual([{ accession: "P01308" }]);
+  expect(one("P01308\nP01315").problem).toBe("These are 2 sequences. The most we can take is 1.");
 });

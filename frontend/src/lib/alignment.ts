@@ -22,7 +22,8 @@ export function regions(reference: Row): Region[] {
   if (parts.length === 0) {
     // The user's own sequence has no parts to name.
     const name = reference.species ? reference.name : "";
-    return [{ name, from: 0, to: reference.aligned.length }];
+    // Only as far as the reference goes: it may be a piece of a longer protein.
+    return [{ name, from: columns[0]!, to: columns.at(-1)! + 1 }];
   }
   return parts.map((part) => ({
     name: part.name,

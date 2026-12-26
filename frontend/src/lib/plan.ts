@@ -8,9 +8,10 @@ type PlannedStep = { tool: ToolId; title: string; why: string };
 
 /** The steps that run for this many proteins. The server decides the same way. */
 export function chooseSteps(
-  { proteins, aligner, draw_tree }: Plan,
+  { task, proteins, aligner, draw_tree }: Plan,
   proteinCount: number,
 ): PlannedStep[] {
+  if (task === "search") return searchSteps(proteins[0]);
   const names = new Set(proteins.map(({ protein }) => protein));
   const subject = names.size === 1 ? `${inSentence([...names][0]!)} sequences` : "sequences";
   const steps: PlannedStep[] = [
@@ -41,4 +42,28 @@ export function proteinLabels(proteins: PlannedProtein[]): string[] {
     const repeated = proteins.filter((other) => other.species === species).length > 1;
     return repeated ? `${species}: ${protein}` : species;
   });
+}
+
+/** Without a protein, the question brought its own sequence. */
+function searchSteps(protein: PlannedProtein | undefined): PlannedStep[] {
+  const steps: PlannedStep[] = [
+    {
+      tool: "blast",
+      title: "Search for matches",
+      why: "Compares the sequence with more than 570,000 proteins.",
+    },
+    {
+      tool: "uniprot",
+      title: "Read the facts",
+      why: "Tells which species the matches are from and what they do.",
+    },
+  ];
+  if (protein) {
+    steps.unshift({
+      tool: "uniprot",
+      title: `Get ${inSentence(protein.species)} ${inSentence(protein.protein)}`,
+      why: "We need its exact letters first.",
+    });
+  }
+  return steps;
 }

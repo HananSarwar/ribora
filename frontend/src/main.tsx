@@ -15,6 +15,7 @@ import { HomePage } from "./pages/home/HomePage";
 import { PlanPage } from "./pages/plan/PlanPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { ResultsPage } from "./pages/results/ResultsPage";
+import { SimilarPage } from "./pages/SimilarPage";
 import { RunningPage } from "./pages/running/RunningPage";
 
 createRoot(document.getElementById("root")!).render(
@@ -24,6 +25,7 @@ createRoot(document.getElementById("root")!).render(
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="tools/compare" element={<ComparePage />} />
+          <Route path="tools/similar" element={<SimilarPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:projectId/plan" element={<PlanPage />} />
           <Route path="projects/:projectId" element={<ResultsPage />} />

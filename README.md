@@ -11,6 +11,7 @@ the right bioinformatics tools, shows you the plan, and runs it once you approve
 | `backend/app/models.py` | Database tables |
 | `backend/app/queue.py` | Work waiting for a worker |
 | `backend/app/worker.py` | Runs the work in the queue |
+| `backend/app/blast_library.py` | Downloads the proteins that BLAST searches |
 | `backend/migrations/` | Changes to the tables, in order |
 | `frontend/` | React app |
 | `Dockerfile` | Builds the backend, and the whole site for hosting |
@@ -54,10 +55,31 @@ question once a month, and `AI_CALLS_PER_DAY` limits the total. To use another m
 add `GEMINI_MODEL` to `.env`.
 
 To try the screens without a key, start Ribora with the practice AI. It gives the same
-insulin plan for every question:
+insulin plan for every question, or searches if the question has a sequence:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.practice-ai.yml up --build
+```
+
+## The protein library
+
+BLAST searches our own copy of Swiss-Prot, the 570,000 proteins of UniProt that experts
+checked. At the first start Docker downloads it (about 140 MB) and prepares it, which
+takes five to ten minutes. Everything else works meanwhile. To see how far it is:
+
+```bash
+docker compose logs blast-library
+```
+
+UniProt has a new release about every eight weeks. To get it, stop Ribora, remove the old
+library and start again:
+
+```bash
+docker compose down
+```
+
+```bash
+docker volume rm ribora_blast_library
 ```
 
 ## Many people at once
@@ -73,12 +95,15 @@ There are two workers. For more:
 docker compose up --scale worker=6
 ```
 
-A good number is one for each processor core. Each needs up to about 200 MB of memory.
+A good number is one for each processor core. Each needs up to about 500 MB of memory.
 
 ## Compare your own sequences
 
 Open <http://localhost:5173/tools/compare>. Paste sequences with a name above each,
 write UniProt IDs such as `P01308`, or mix the two.
+
+To find out what one sequence is, or to find its relatives, open
+<http://localhost:5173/tools/similar>.
 
 There is no login yet: everyone who can open the site shares one demo user and sees
 the same projects.

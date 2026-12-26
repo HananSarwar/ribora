@@ -8,6 +8,7 @@ from app.tools.errors import InvalidInput, NotFound, ToolError, ToolUnavailable
 
 URL = "https://rest.uniprot.org/uniprotkb/{accession}.json"
 SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
+ENTRIES_URL = "https://rest.uniprot.org/uniprotkb/accessions"
 FIELDS = "accession,id,protein_name,organism_name,sequence,ft_chain,ft_peptide"
 
 # Format published at https://www.uniprot.org/help/accession_numbers
@@ -87,6 +88,34 @@ def find(
     return None
 
 
+def fetch_facts(client: httpx2.Client, accessions: list[str]) -> dict[str, dict[str, Any]]:
+    """The species and, if known, the function of many entries, by their ID."""
+    params = {
+        "accessions": ",".join(accessions),
+        "fields": "accession,organism_name,cc_function",
+        "size": len(accessions),
+    }
+    answer = _get(client, ENTRIES_URL, params)
+    return {
+        entry["primaryAccession"]: {"species": _species(entry), "function": _function(entry)}
+        for entry in answer.get("results", [])
+        if "organism" in entry
+    }
+
+
+def _function(entry: dict[str, Any]) -> str | None:
+    for comment in entry.get("comments", []):
+        if comment.get("commentType") == "FUNCTION" and comment.get("texts"):
+            return comment["texts"][0]["value"]
+    return None
+
+
+def _species(entry: dict[str, Any]) -> str:
+    organism = entry["organism"]
+    name = organism.get("commonName") or organism["scientificName"]
+    return EVERYDAY_NAMES.get(name, name)
+
+
 def _quote(text: str) -> str:
     """Letters, digits and simple signs in quotes, so that nothing in it steers the search."""
     return f'"{re.sub(r"[^\w .,/()-]", " ", text).strip()}"'
@@ -101,12 +130,10 @@ def parse(data: dict[str, Any]) -> UniprotEntry:
     if data.get("entryType") == "Inactive":
         raise NotFound("UniProt has removed this entry. Please choose another one.")
     try:
-        organism = data["organism"]
-        species = organism.get("commonName") or organism["scientificName"]
         return UniprotEntry(
             accession=data["primaryAccession"],
             name=_protein_name(data),
-            species=EVERYDAY_NAMES.get(species, species),
+            species=_species(data),
             residues=data["sequence"]["value"],
             parts=_finished_parts(data),
         )

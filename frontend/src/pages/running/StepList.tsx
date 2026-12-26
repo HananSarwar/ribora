@@ -3,6 +3,7 @@ import { TOOL_NAMES } from "../../lib/tools";
 
 const STEP_NAMES: Record<ToolId, string> = {
   uniprot: "Get sequences",
+  blast: "Find matches",
   clustalo: "Align",
   mafft: "Align",
   fasttree: "Draw tree",
@@ -16,14 +17,20 @@ const LOOKS: Record<StepStatus, { label: string; colour: string; dashes: string;
   failed: { label: "failed", colour: "var(--bad)", dashes: "63 0", sign: "M9 9l6 6M15 9l-6 6" },
 };
 
+/** UniProt comes first to get sequences, and last to tell about the matches of a search. */
+function nameStep({ tool_id }: StepProgress, position: number): string {
+  return tool_id === "uniprot" && position > 0 ? "Read the facts" : STEP_NAMES[tool_id];
+}
+
 export function StepList({ steps }: { steps: StepProgress[] }) {
   return (
     <ol className="panel glass rounded-xl px-4.5 py-1">
-      {steps.map(({ tool_id, status }) => {
+      {steps.map((step, position) => {
+        const { tool_id, status } = step;
         const { label, colour, dashes, sign } = LOOKS[status];
         return (
           <li
-            key={tool_id}
+            key={position}
             className="flex min-h-11 items-center gap-3.5 border-line not-first:border-t"
           >
             <svg
@@ -50,7 +57,7 @@ export function StepList({ steps }: { steps: StepProgress[] }) {
             <span
               className={`min-w-0 flex-1 font-semibold ${status === "queued" ? "text-mut" : ""}`}
             >
-              {STEP_NAMES[tool_id]}
+              {nameStep(step, position)}
               <span className="sr-only">, {label}</span>
             </span>
             <span className="text-[15px] text-mut">{TOOL_NAMES[tool_id]}</span>

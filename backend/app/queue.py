@@ -242,15 +242,16 @@ def start_next_step(session: Session, job: Job) -> Step | None:
     """The first unfinished step. Without one, the workflow is done or waits for the user."""
     workflow = _hold(session, job)
     runs = selected_runs(session, workflow.id)
-    index = next((i for i, run in enumerate(runs) if run.status != "done"), None)
-    if index is None:
+    run = next((run for run in runs if run.status != "done"), None)
+    if run is None:
         workflow.status = "draft" if runs[-1].tool_id == PLANNER else "done"
         session.commit()
         return None
-    run = runs[index]
     run.status = "running"
     run.started_at = func.clock_timestamp()
-    step = Step(run.id, run.tool_id, run.settings, runs[index - 1].result if index else None)
+    input_step_id = session.get_one(WorkflowStep, run.step_id).input_step_id
+    input_result = next((other.result for other in runs if other.step_id == input_step_id), None)
+    step = Step(run.id, run.tool_id, run.settings, input_result)
     session.commit()
     return step
 

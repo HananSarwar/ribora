@@ -1,7 +1,6 @@
 import type { Item } from "./api";
 
-/** The server has the same limits. */
-const MAX_SEQUENCES = 20;
+/** The server has the same limit. */
 const MAX_LETTERS = 1500;
 
 // UniProt IDs always hold a digit, so letters of a sequence never look like one.
@@ -16,7 +15,7 @@ export type Reading = {
 };
 
 /** Read sequences written as ">name" and letters, and UniProt IDs on their own line. */
-export function read(text: string): Reading {
+export function read(text: string, limits: { fewest: number; most: number }): Reading {
   const stop = (problem: string, label?: string, entries?: Item[]): Reading => ({
     items: [],
     problem,
@@ -74,9 +73,9 @@ export function read(text: string): Reading {
       return stop(`${name} has ${letters.length} letters. The most we can take is ${MAX_LETTERS}.`);
     }
   }
-  if (entries.length < 2) return stop("Add at least one more sequence to compare.");
-  if (entries.length > MAX_SEQUENCES) {
-    return stop(`These are ${entries.length} sequences. The most we can take is ${MAX_SEQUENCES}.`);
+  if (entries.length < limits.fewest) return stop("Add at least one more sequence to compare.");
+  if (entries.length > limits.most) {
+    return stop(`These are ${entries.length} sequences. The most we can take is ${limits.most}.`);
   }
   return {
     items: entries.map((entry) =>

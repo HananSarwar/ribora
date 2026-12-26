@@ -16,8 +16,8 @@ export const EXAMPLES = [
     question: "Insaan, chimpanzee aur gorilla ka haemoglobin alpha compare karo.",
   },
   {
-    label: "From yeast to human",
-    question: "How similar is cytochrome c in yeast, chicken, horse and human?",
+    label: "Yeh sequence kis ka hai?",
+    question: "Yeh sequence kis protein ka hai aur kis species se hai?\nFVSRHLCGSNLVETLYSVCQDDGFFYIPKD",
   },
 ];
 
@@ -32,7 +32,7 @@ export const TEMPLATES: Card[] = [
     iconColour: DARK,
   },
   {
-    to: "/templates",
+    to: "/tools/similar",
     title: "Identify an unknown sequence",
     text: "2 steps: search for matches, then read the facts.",
     icon: SEARCH,
@@ -49,9 +49,9 @@ export const TEMPLATES: Card[] = [
 
 export const TOOLS: Card[] = [
   {
-    to: "/tools",
-    title: "Find a gene or protein",
-    text: "Search by name, like insulin.",
+    to: "/tools/similar",
+    title: "Find similar sequences",
+    text: "Start with one sequence and get its relatives.",
     icon: SEARCH,
     colours: ["#1B62E0", "#0A7FA6"],
   },

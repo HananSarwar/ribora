@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     database_url: str
+    # Folder with our copy of Swiss-Prot, made by app/blast_library.py.
+    blast_library: str = "/blast"
     # Only used online, where one password protects the whole site.
     site_password: str = ""
     # Without a key the rest of the site works, but the AI does not.

@@ -1,6 +1,6 @@
 import { lines } from "../../lib/alignment";
 import { Letters } from "./Letters";
-import { StepTitle } from "./Table";
+import { StepTitle } from "../../components/Table";
 import type { Comparison } from "./texts";
 
 export function LinedUp({ comparison: { rows, names, reference: name, regions } }: { comparison: Comparison }) {
