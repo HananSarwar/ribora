@@ -102,6 +102,9 @@ A good number is one for each processor core. Each needs up to about 500 MB of m
 Open <http://localhost:5173/tools/compare>. Paste sequences with a name above each,
 write UniProt IDs such as `P01308`, or mix the two.
 
+Look up any gene or protein at <http://localhost:5173/tools/search>, no account needed.
+Tick two or more results to compare them. The browser asks UniProt itself.
+
 To find out what one sequence is, or to find its relatives, open
 <http://localhost:5173/tools/similar>.
 

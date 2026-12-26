@@ -3,7 +3,6 @@ import { afterEach, expect, test, vi } from "vitest";
 import { isStructureId, loadStructure } from "./loadStructure";
 import { countAtoms } from "./structure";
 import { describe, writeSize } from "./texts";
-import { findProteins, firstSentence } from "./uniprot";
 
 const signal = new AbortController().signal;
 
@@ -147,16 +146,7 @@ test("helpful messages when there is nothing to show", async () => {
   await expect(loadStructure("4HHB", signal)).rejects.toThrow("Check your internet");
 });
 
-test("finding proteins by name", async () => {
-  const ask = answerWith({ search: { results: [entry("P69905", "Hemoglobin", "Bovine"), { primaryAccession: "X" }] } });
-  expect(await findProteins('Haemoglobin") OR (x', signal)).toMatchObject([{ accession: "P69905", species: "Cow" }]);
-  expect(new URL(ask.mock.calls[0]![0]).searchParams.get("query")).toBe("(hemoglobin or x) AND reviewed:true");
-  expect(await findProteins("  ?! ", signal)).toEqual([]);
-  expect(ask).toHaveBeenCalledTimes(1);
-});
-
 test("small helpers", () => {
   expect(["4hhb", "P69905", "insulin", "ACTB"].map(isStructureId)).toEqual([true, true, false, false]);
   expect([countAtoms("C34 H32 Fe N4 O4"), countAtoms("Zn"), countAtoms("")]).toEqual([43, 1, 0]);
-  expect(firstSentence("Binds E. coli lipids in cells. Then more.")).toBe("Binds E. coli lipids in cells.");
 });

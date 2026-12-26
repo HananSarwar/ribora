@@ -5,7 +5,9 @@ import { Body, Hero } from "../../components/Hero";
 import { StepTitle } from "../../components/Table";
 import { TextField } from "../../components/TextField";
 import { isStructureId } from "../../lib/structure/loadStructure";
-import { findProteins, type FoundProtein } from "../../lib/structure/uniprot";
+import { findProteins, type FoundProtein } from "../../lib/uniprot";
+
+const MOST_FOUND = 8;
 
 const EXAMPLES = [
   { id: "4HHB", name: "Haemoglobin", text: "Carries oxygen in the blood." },
@@ -41,7 +43,8 @@ export function FindProteinPage() {
     setError(undefined);
     setSearching(true);
     try {
-      setFound(await findProteins(wanted, stop.signal));
+      const answer = await findProteins(wanted, { most: MOST_FOUND }, stop.signal);
+      setFound(answer.found);
     } catch (problem) {
       if (stop.signal.aborted) return;
       setFound(undefined);

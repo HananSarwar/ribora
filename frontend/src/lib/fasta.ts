@@ -2,7 +2,7 @@ import type { Item } from "./api";
 import { cleanDna } from "./dna";
 
 /** The server has the same limit. */
-const MAX_LETTERS = 1500;
+export const MAX_LETTERS = 1500;
 
 // UniProt IDs always hold a digit, so letters of a sequence never look like one.
 export const UNIPROT_ID = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;

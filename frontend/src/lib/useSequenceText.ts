@@ -5,12 +5,14 @@ import { api } from "./api";
 import { write } from "./fasta";
 
 /**
- * The text of a SequenceField. It starts with the example, or with the sequences
- * of the project that ?project=... names.
+ * The text of a SequenceField. It starts with the example, with the UniProt IDs in
+ * ?ids=..., or with the sequences of the project that ?project=... names.
  */
 export function useSequenceText(example: string) {
-  const projectId = useSearchParams()[0].get("project");
-  const [text, setText] = useState(projectId ? "" : example);
+  const [params] = useSearchParams();
+  const projectId = params.get("project");
+  const ids = params.get("ids")?.split(",").join("\n");
+  const [text, setText] = useState(ids ?? (projectId ? "" : example));
   const [error, setError] = useState<string>();
 
   useEffect(() => {

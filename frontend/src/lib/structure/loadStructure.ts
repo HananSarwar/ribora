@@ -1,5 +1,5 @@
 import { UNIPROT_ID } from "../fasta";
-import { getJson } from "./getJson";
+import { getJson } from "../getJson";
 import {
   type AlphafoldModel,
   makeAlphafoldStructure,
@@ -9,7 +9,7 @@ import {
   type ProteinFacts,
   type Structure,
 } from "./structure";
-import { getFacts } from "./uniprot";
+import { getFacts } from "../uniprot";
 
 const PDBE = "https://www.ebi.ac.uk/pdbe/api";
 const PDBE_NAME = "The Protein Data Bank";

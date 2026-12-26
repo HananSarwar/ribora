@@ -24,6 +24,7 @@ export const TOOL_CARDS: ToolCard[] = [
     tool: "UniProt",
     icon: ICONS.search,
     tint: TINTS.teal,
+    to: "/tools/search",
   },
   {
     job: "Find similar sequences",
