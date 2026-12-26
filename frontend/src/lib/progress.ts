@@ -8,7 +8,10 @@ export function isFinished(status: Status | null): boolean {
 }
 
 /** When to ask again. With many people ahead nothing changes soon, so we ask less often. */
-export function nextWait({ status, ahead }: Progress): number | undefined {
+export function nextWait({
+  status,
+  ahead,
+}: Pick<Progress, "status" | "ahead">): number | undefined {
   if (isFinished(status)) return undefined;
   return Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS + ahead * 100);
 }
@@ -21,6 +24,7 @@ export function share({ steps }: Progress): number {
 }
 
 const HEADINGS: Record<Status, string> = {
+  draft: "The plan waits for you",
   queued: "Waiting to start",
   running: "Running",
   done: "Results are ready",

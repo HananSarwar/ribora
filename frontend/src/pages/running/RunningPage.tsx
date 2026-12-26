@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 
 import { Body, Breadcrumb, HeroBackground } from "../../components/Hero";
 import { api } from "../../lib/api";
@@ -24,6 +24,8 @@ export function RunningPage() {
       setActionError((problem as Error).message);
     }
   }
+
+  if (progress?.planning) return <Navigate to={`/projects/${projectId}/plan`} replace />;
 
   const done = progress ? share(progress) : 0;
   const percent = Math.round(100 * done);
@@ -74,7 +76,7 @@ export function RunningPage() {
                     className="h-2 overflow-hidden rounded-md bg-(--track)"
                   >
                     <div
-                      className="flow h-full rounded-md"
+                      className="rainbow h-full rounded-md transition-[width] duration-500"
                       style={{ width: `${Math.max(3, percent)}%` }}
                     />
                   </div>

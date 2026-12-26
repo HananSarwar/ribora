@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as NoFreeConnection
 
-from app.api import comparisons, health, projects, runs
+from app.api import comparisons, health, plans, projects, runs
 from app.tools.errors import ToolError
 
 logger = logging.getLogger(__name__)
@@ -15,6 +15,7 @@ app.include_router(health.router)
 app.include_router(projects.router)
 app.include_router(runs.router)
 app.include_router(comparisons.router)
+app.include_router(plans.router)
 
 
 @app.exception_handler(ToolError)

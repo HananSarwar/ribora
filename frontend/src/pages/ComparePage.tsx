@@ -211,7 +211,7 @@ export function ComparePage() {
                 Tell the AI what you need and it will fill this in for you.
               </p>
               <Link
-                to="/ask"
+                to="/"
                 className="flex min-h-12 items-center justify-center rounded-[10px] bg-ai-fill px-5.5 text-[17px] font-semibold text-on-ai"
               >
                 Ask AI instead

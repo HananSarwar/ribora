@@ -5,6 +5,7 @@ import { nextWait, share } from "./progress";
 
 const progress = (status: Status, ahead = 0, ...steps: StepStatus[]): Progress => ({
   project: { id: "1", title: "x", created_at: "" },
+  planning: false,
   status,
   ahead,
   steps: steps.map((step) => ({ tool_id: "mafft", status: step, error: null })),

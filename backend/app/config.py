@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     database_url: str
     # Only used online, where one password protects the whole site.
     site_password: str = ""
+    # Without a key the rest of the site works, but the AI does not.
+    anthropic_api_key: str = ""
+    # Every call costs money. This is for the whole site, over 24 hours.
+    ai_calls_per_day: int = 200
 
 
 @lru_cache

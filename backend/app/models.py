@@ -121,8 +121,10 @@ class Workflow(Base):
     __table_args__ = (
         one_of("origin", "ai", "user", "template"),
         one_of("status", "draft", "queued", "running", "done", "failed", "stopped"),
+        one_of("lane", "tools", "ai"),
         Index(
             "ix_workflows_unfinished",
+            "lane",
             "queued_at",
             postgresql_where=text("status IN ('queued', 'running')"),
         ),
@@ -135,7 +137,8 @@ class Workflow(Base):
     origin: Mapped[str]
     prompt: Mapped[str | None]
     status: Mapped[str] = mapped_column(server_default="draft")
-    # The next four belong to the queue, see app/queue.py.
+    # The next five belong to the queue, see app/queue.py.
+    lane: Mapped[str] = mapped_column(server_default="tools")
     queued_at: Mapped[datetime | None]
     claim_id: Mapped[uuid.UUID | None]
     claimed_until: Mapped[datetime | None]
@@ -198,6 +201,22 @@ class StepRun(Base):
     created_at: Mapped[datetime] = created_now()
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
+
+
+class AiCall(Base):
+    """One paid request to Claude, to keep an eye on the costs."""
+
+    __tablename__ = "ai_calls"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    # Kept when the run is deleted: the money is spent.
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("step_runs.id", ondelete="SET NULL")
+    )
+    # Missing when the call failed.
+    input_tokens: Mapped[int | None]
+    output_tokens: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
 
 
 class Explanation(Base):

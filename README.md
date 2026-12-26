@@ -27,8 +27,8 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
    docker compose up --build
    ```
 
-3. Open <http://localhost:5173> and press **Run the example**. The first start takes
-   a few minutes.
+3. Open <http://localhost:5173/tools/compare> and press **Line them up**. The first
+   start takes a few minutes.
 
 These show whether the backend works:
 
@@ -38,6 +38,24 @@ These show whether the backend works:
 
 PostgreSQL keeps the password it was first started with. To change it later, run
 `docker compose down -v` first. This deletes the local database.
+
+## The AI
+
+On the Home page people ask a question, and Claude makes a plan: which proteins to
+compare and with which tools. Claude never writes results. It does not even write
+protein IDs: Ribora looks every protein up in UniProt.
+
+This needs a key from the [Claude Console](https://platform.claude.com). Put it in
+`.env` as `ANTHROPIC_API_KEY` and start Ribora again. Never commit or share the key.
+Each new question costs a few cents. The same question is only paid once a month, and
+`AI_CALLS_PER_DAY` limits the total.
+
+To try the screens without a key, start Ribora with the practice AI. It gives the same
+insulin plan for every question:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.practice-ai.yml up --build
+```
 
 ## Many people at once
 

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import queue, sequences
 from app.alignments import Order, ToolId
-from app.models import Project, Sequence
+from app.models import Project, Sequence, StepRun
 from app.tools import aligner, uniprot
 from app.tools.errors import InvalidInput
 
@@ -53,18 +53,31 @@ def start(
         for item in items
     ]
 
+    steps = plan_steps(references, kind, tool_id, order, name_project=title is None)
+    queue.add(session, project.id, steps)
+    return project
+
+
+def plan_steps(
+    references: list[dict[str, str]],
+    kind: str,
+    tool_id: ToolId,
+    order: Order = "given",
+    name_project: bool = False,
+    draw_tree: bool = True,
+) -> list[queue.PlannedStep]:
+    """The steps that compare these UniProt entries ("accession") and saved "sequence_id"s."""
     steps = []
     alignment_settings = {"kind": kind, "order": order}
-    if accessions:
-        settings = {"items": references, "name_project": title is None}
+    if any("accession" in reference for reference in references):
+        settings = {"items": references, "name_project": name_project}
         steps.append(queue.PlannedStep("uniprot", settings))
     else:
         alignment_settings["sequence_ids"] = [item["sequence_id"] for item in references]
     steps.append(queue.PlannedStep(tool_id, alignment_settings))
-    if len(items) >= MIN_FOR_TREE:
+    if draw_tree and len(references) >= MIN_FOR_TREE:
         steps.append(queue.PlannedStep("fasttree", {"kind": kind}))
-    queue.add(session, project.id, steps)
-    return project
+    return steps
 
 
 def list_items(session: Session, project_id: uuid.UUID) -> list[dict[str, str]]:
@@ -72,8 +85,7 @@ def list_items(session: Session, project_id: uuid.UUID) -> list[dict[str, str]]:
     workflow = queue.newest(session, project_id)
     if workflow is None:
         return []
-    settings = queue.selected_runs(session, workflow.id)[0].settings
-    references = settings.get("items") or [{"sequence_id": id_} for id_ in settings["sequence_ids"]]
+    references = _find_references(queue.selected_runs(session, workflow.id))
     saved = {
         str(row.id): row
         for row in session.scalars(select(Sequence).where(Sequence.project_id == project_id))
@@ -90,3 +102,13 @@ def list_items(session: Session, project_id: uuid.UUID) -> list[dict[str, str]]:
             else {"name": row.name, "residues": row.residues}
         )
     return items
+
+
+def _find_references(runs: list[StepRun]) -> list[dict[str, str]]:
+    for run in runs:
+        if "items" in run.settings:
+            return run.settings["items"]
+        if "sequence_ids" in run.settings:
+            return [{"sequence_id": id_} for id_ in run.settings["sequence_ids"]]
+    # A plan that the user has not approved yet.
+    return []

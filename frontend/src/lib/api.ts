@@ -24,17 +24,49 @@ type Run<Result> = { id: string; tool_version: string | null; result: Result };
 export type Project = { id: string; title: string; created_at: string };
 
 export type StepStatus = "queued" | "running" | "done" | "failed";
-export type Status = StepStatus | "stopped";
+/** "draft" is a plan that waits for the user. */
+export type Status = StepStatus | "stopped" | "draft";
 
 export type StepProgress = { tool_id: ToolId; status: StepStatus; error: string | null };
 
 export type Progress = {
   project: Project;
+  /** There is no approved plan yet. */
+  planning: boolean;
   /** Null when the project has nothing to run. */
   status: Status | null;
   /** How many others start before this one. */
   ahead: number;
   steps: StepProgress[];
+};
+
+export type PlannedProtein = {
+  accession: string;
+  protein: string;
+  species: string;
+  length: number;
+  chosen: boolean;
+};
+
+export type Plan = {
+  /** False when the AI explains in `message` why it cannot plan this. */
+  possible: boolean;
+  message: string;
+  aligner: AlignerId;
+  draw_tree: boolean;
+  /** The first one is the reference and always takes part. */
+  proteins: PlannedProtein[];
+  /** What UniProt does not have. */
+  missing: string[];
+};
+
+export type PlanProgress = {
+  project: Project;
+  question: string;
+  status: Status;
+  ahead: number;
+  error: string | null;
+  plan: Plan | null;
 };
 
 export type Results = {
@@ -90,12 +122,16 @@ const post = <T>(path: string, body: unknown = {}) =>
   });
 const projectPath = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
 
-export const PROJECTS_PER_PAGE = 20;
-
 export const api = {
   /** The newest projects, or the ones that come after a given project. */
-  projects: (after?: string) =>
-    get<Project[]>(`/projects?limit=${PROJECTS_PER_PAGE}${after ? `&after=${after}` : ""}`),
+  projects: ({ limit, after }: { limit: number; after?: string }) =>
+    get<Project[]>(`/projects?limit=${limit}${after ? `&after=${after}` : ""}`),
+  /** Ask the AI for a plan, in a new project. Follow it with `plan`. */
+  ask: (question: string) => post<Project>("/questions", { question }),
+  plan: (projectId: string) => get<PlanProgress>(`${projectPath(projectId)}/plan`),
+  /** Run a plan with these proteins. */
+  approve: (projectId: string, accessions: string[]) =>
+    post<void>(`${projectPath(projectId)}/approve`, { accessions }),
   /** Queue a comparison in a new project. Follow it with `progress`. */
   compare: (body: { items: Item[]; title?: string; tool?: AlignerId; order?: Order }) =>
     post<Project>("/comparisons", body),

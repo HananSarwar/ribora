@@ -22,6 +22,8 @@ class StepOut(BaseModel):
 
 class ProgressOut(BaseModel):
     project: ProjectOut
+    # The AI has not made a plan yet, or the user has not approved it.
+    planning: bool
     # Null when the project has nothing to run.
     status: str | None
     # How many others start before this one.
@@ -51,12 +53,14 @@ def get_progress(project: CurrentProject, session: SessionDep) -> dict[str, Any]
     """How far the newest workflow is. The Running screen asks this again and again."""
     workflow = queue.newest(session, project.id)
     if workflow is None:
-        return {"project": project, "status": None, "ahead": 0, "steps": []}
+        return {"project": project, "planning": False, "status": None, "ahead": 0, "steps": []}
+    runs = queue.selected_runs(session, workflow.id)
     return {
         "project": project,
+        "planning": runs[-1].tool_id == queue.PLANNER,
         "status": workflow.status,
         "ahead": queue.count_ahead(session, workflow),
-        "steps": queue.selected_runs(session, workflow.id),
+        "steps": [run for run in runs if run.tool_id != queue.PLANNER],
     }
 
 

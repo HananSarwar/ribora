@@ -95,7 +95,10 @@ def session(engine):
 
 class FakeUniprot:
     def __init__(self):
+        # Entries by ID. Every other ID gives human insulin.
         self.answers = {}
+        # Entries by a part of the search.
+        self.found = {}
         # Set this to give every request the same answer.
         self.answer = None
         self.requests = []
@@ -104,8 +107,25 @@ class FakeUniprot:
         self.requests.append(request)
         if isinstance(self.answer, Exception):
             raise self.answer
+        if self.answer:
+            return self.answer
+        if request.url.path.endswith("/search"):
+            query = request.url.params["query"]
+            entries = [entry for part, entry in self.found.items() if part in query]
+            return httpx2.Response(200, json={"results": entries})
         accession = request.url.path.split("/")[-1].removesuffix(".json")
-        return self.answer or httpx2.Response(200, json=self.answers.get(accession, INSULIN))
+        return httpx2.Response(200, json=self.answers.get(accession, INSULIN))
+
+
+def entry(accession, name="Insulin", species="Human", residues="MALWMRLLPL"):
+    """Shaped like a UniProt answer."""
+    return INSULIN | {
+        "primaryAccession": accession,
+        "organism": {"scientificName": species, "commonName": species},
+        "proteinDescription": {"recommendedName": {"fullName": {"value": name}}},
+        "sequence": {"value": residues},
+        "features": [],
+    }
 
 
 @pytest.fixture
@@ -126,8 +146,9 @@ def work(session, uniprot):
 
     def work():
         with httpx2.Client(transport=httpx2.MockTransport(uniprot)) as client:
-            while job := queue.claim(session):
-                worker.run_job(session, client, job)
+            for lane in ("ai", "tools"):
+                while job := queue.claim(session, lane):
+                    worker.run_job(session, client, job)
 
     return work
 

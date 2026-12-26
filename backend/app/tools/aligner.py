@@ -3,6 +3,7 @@
 from app.tools import program
 from app.tools.errors import InvalidInput, ToolError
 
+MIN_SEQUENCES = 2
 MAX_SEQUENCES = 20
 # Memory grows quickly with length, and free servers have about 512 MB.
 MAX_LETTERS = 1500
@@ -26,7 +27,7 @@ def align(label: str, command: list[str], sequences: list[str]) -> list[str]:
 
 
 def check_count(count: int) -> None:
-    if count < 2:
+    if count < MIN_SEQUENCES:
         raise InvalidInput("Choose at least two sequences to compare.")
     if count > MAX_SEQUENCES:
         raise InvalidInput(f"Choose at most {MAX_SEQUENCES} sequences.")

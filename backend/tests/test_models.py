@@ -54,6 +54,7 @@ def test_tools_are_ready(session):
         "clustalo",
         "fasttree",
         "mafft",
+        "planner",
     }
 
 

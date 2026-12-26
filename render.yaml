@@ -8,8 +8,11 @@ services:
     branch: main
     healthCheckPath: /health
     envVars:
-      # Render asks for these two. They are never saved in this file.
+      # Render asks for these. They are never saved in this file.
       - key: DATABASE_URL
         sync: false
       - key: SITE_PASSWORD
+        sync: false
+      # For the AI planner. Without it everything else still works.
+      - key: ANTHROPIC_API_KEY
         sync: false

@@ -6,16 +6,19 @@ from typing import Any
 import httpx2
 from sqlalchemy.orm import Session
 
-from app import alignments, sequences, trees
-from app.queue import Step
-from app.tools import fasttree
+from app import alignments, plans, queue, sequences, trees
+from app.tools import fasttree, planner
 
 
 def run(
-    session: Session, client: httpx2.Client, project_id: uuid.UUID, step: Step
+    session: Session, client: httpx2.Client, project_id: uuid.UUID, step: queue.Step
 ) -> tuple[dict[str, Any], str | None]:
     """Run one step. Returns its result and the version of the tool."""
     match step.tool_id:
+        case queue.PLANNER:
+            question = step.settings["question"]
+            plan = plans.make(session, client, project_id, step.run_id, question)
+            return plan, planner.MODEL
         case "uniprot":
             result = sequences.fetch_all(
                 session, client, project_id, step.settings["items"], step.settings["name_project"]

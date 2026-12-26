@@ -1,22 +1,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict
 
 from app import comparisons
 from app.alignments import Order, ToolId
 from app.api.deps import CurrentProject, CurrentUser, SessionDep
+from app.api.fields import text_of
 from app.api.projects import ProjectOut
 from app.models import Project
 
 router = APIRouter(tags=["comparisons"])
-
-
-def _text(max_length: int) -> StringConstraints:
-    # PostgreSQL cannot store the character with code 0.
-    return StringConstraints(
-        strip_whitespace=True, min_length=1, max_length=max_length, pattern=r"^[^\x00]*$"
-    )
 
 
 class UniprotItem(BaseModel):
@@ -28,7 +22,7 @@ class UniprotItem(BaseModel):
 class PastedItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Annotated[str, _text(100)]
+    name: Annotated[str, text_of(100)]
     residues: str
 
 
@@ -37,7 +31,7 @@ Item = UniprotItem | PastedItem
 
 class ComparisonIn(BaseModel):
     items: list[Item]
-    title: Annotated[str, _text(200)] | None = None
+    title: Annotated[str, text_of(200)] | None = None
     tool: ToolId = "clustalo"
     order: Order = "given"
 

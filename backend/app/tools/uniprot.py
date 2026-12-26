@@ -7,6 +7,7 @@ import httpx2
 from app.tools.errors import InvalidInput, NotFound, ToolError, ToolUnavailable
 
 URL = "https://rest.uniprot.org/uniprotkb/{accession}.json"
+SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
 FIELDS = "accession,id,protein_name,organism_name,sequence,ft_chain,ft_peptide"
 
 # Format published at https://www.uniprot.org/help/accession_numbers
@@ -38,12 +39,22 @@ def clean_accession(value: str) -> str:
 
 def fetch(client: httpx2.Client, accession: str) -> dict[str, Any]:
     """Get one entry from UniProt, as UniProt sends it."""
+    missing = f"UniProt has no entry with the ID {accession}."
+    return _get(client, URL.format(accession=accession), {"fields": FIELDS}, missing)
+
+
+def _get(
+    client: httpx2.Client,
+    url: str,
+    params: dict[str, str | int],
+    missing: str = "UniProt did not find this.",
+) -> dict[str, Any]:
     try:
-        response = client.get(URL.format(accession=accession), params={"fields": FIELDS})
+        response = client.get(url, params=params)
     except httpx2.RequestError as error:
         raise ToolUnavailable("UniProt did not answer. Please try again.") from error
     if response.status_code == 404:
-        raise NotFound(f"UniProt has no entry with the ID {accession}.")
+        raise NotFound(missing)
     if response.status_code == 429 or response.status_code >= 500:
         raise ToolUnavailable("UniProt is busy right now. Please try again in a minute.")
     if response.status_code != 200:
@@ -52,6 +63,38 @@ def fetch(client: httpx2.Client, accession: str) -> dict[str, Any]:
         return response.json()
     except ValueError as error:
         raise ToolError("UniProt sent an answer we could not read.") from error
+
+
+def find(
+    client: httpx2.Client, gene: str, protein: str, scientific_name: str
+) -> dict[str, Any] | None:
+    """The best entry for a gene or protein of a species: its ID and length, or None."""
+    species = f"organism_name:{_quote(scientific_name)}"
+    reviewed = "reviewed:true"
+    by_gene = f"gene_exact:{_quote(gene)}"
+    searches = [
+        (f"{by_gene} AND {species} AND {reviewed}", False),
+        # Some species use another symbol. A name can also match relatives, so check it.
+        (f"protein_name:{_quote(protein)} AND {species} AND {reviewed}", True),
+        (f"{by_gene} AND {species}", False),
+    ]
+    for query, check_name in searches:
+        for data in _search(client, query):
+            if check_name and _protein_name(data).lower() != protein.lower():
+                continue
+            entry = parse(data)
+            return {"accession": entry.accession, "length": len(entry.residues)}
+    return None
+
+
+def _quote(text: str) -> str:
+    """Letters, digits and simple signs in quotes, so that nothing in it steers the search."""
+    return f'"{re.sub(r"[^\w .,/()-]", " ", text).strip()}"'
+
+
+def _search(client: httpx2.Client, query: str) -> list[dict[str, Any]]:
+    answer = _get(client, SEARCH_URL, {"query": query, "fields": FIELDS, "size": 5})
+    return answer.get("results", [])
 
 
 def parse(data: dict[str, Any]) -> UniprotEntry:

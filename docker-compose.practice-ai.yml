@@ -1,0 +1,14 @@
+# Try the AI screens without a key. See "The AI" in README.md.
+services:
+  practice-ai:
+    image: python:3.13-slim
+    volumes:
+      - ./backend/dev/practice_ai.py:/practice_ai.py:ro
+    command: python /practice_ai.py
+
+  worker:
+    environment:
+      ANTHROPIC_API_KEY: practice
+      ANTHROPIC_BASE_URL: http://practice-ai:9000
+    depends_on:
+      - practice-ai

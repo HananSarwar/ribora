@@ -9,13 +9,20 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import StepRun, Workflow, WorkflowStep
 from app.tools.errors import InvalidInput, NotFound, ToolUnavailable
+
+# The tool that makes the plan. After it, a workflow waits for the user to approve.
+PLANNER = "planner"
+
+# Waiting for the AI takes long but no computing power, so a worker can wait for many answers
+# at once. The biology tools need a processor core each. That is why they queue separately.
+Lane = Literal["tools", "ai"]
 
 CLAIM_LASTS = timedelta(seconds=60)
 # A workflow that keeps killing its worker must not come back forever.
@@ -54,28 +61,42 @@ class PlannedStep:
 # --- For the API ---
 
 
-def add(session: Session, project_id: uuid.UUID, steps: list[PlannedStep]) -> None:
+def add(
+    session: Session,
+    project_id: uuid.UUID,
+    steps: list[PlannedStep],
+    origin: Literal["user", "ai"] = "user",
+    prompt: str | None = None,
+) -> None:
     """Put a new workflow in the queue. Each step works on the result of the one before."""
+    workflow = Workflow(project_id=project_id, origin=origin, prompt=prompt)
+    session.add(workflow)
+    session.flush()
+    append(session, workflow, steps)
+
+
+def append(session: Session, workflow: Workflow, steps: list[PlannedStep]) -> None:
+    """Add steps to a workflow and queue it. Commits."""
+    lane = _lane(steps[0].tool_id)
     waiting = session.scalar(
-        select(func.count()).select_from(Workflow).where(Workflow.status == "queued")
+        select(func.count())
+        .select_from(Workflow)
+        .where(Workflow.status == "queued", Workflow.lane == lane)
     )
     if waiting >= MAX_WAITING:
         raise ToolUnavailable("Ribora is very busy right now. Please try again in a few minutes.")
-    workflow = Workflow(
-        project_id=project_id,
-        origin="user",
-        status="queued",
-        queued_at=func.clock_timestamp(),
+    steps_before = session.scalar(
+        select(func.count())
+        .select_from(WorkflowStep)
+        .where(WorkflowStep.workflow_id == workflow.id)
     )
-    session.add(workflow)
-    session.flush()
     previous_id = None
-    for number, planned in enumerate(steps, start=1):
+    for number, planned in enumerate(steps, start=steps_before + 1):
         step = WorkflowStep(
             workflow_id=workflow.id,
             step_no=number,
             tool_id=planned.tool_id,
-            done_by="user",
+            done_by=workflow.origin,
             input_step_id=previous_id,
         )
         session.add(step)
@@ -85,12 +106,20 @@ def add(session: Session, project_id: uuid.UUID, steps: list[PlannedStep]) -> No
             StepRun(
                 step_id=step.id,
                 tool_id=planned.tool_id,
-                run_by="user",
+                run_by=workflow.origin,
                 settings=planned.settings,
                 is_selected=True,
             )
         )
+    workflow.lane = lane
+    workflow.status = "queued"
+    workflow.queued_at = func.clock_timestamp()
+    workflow.attempts = 0
     session.commit()
+
+
+def _lane(tool_id: str) -> Lane:
+    return "ai" if tool_id == PLANNER else "tools"
 
 
 def newest(session: Session, project_id: uuid.UUID, lock: bool = False) -> Workflow | None:
@@ -122,7 +151,11 @@ def count_ahead(session: Session, workflow: Workflow) -> int:
     return session.scalar(
         select(func.count())
         .select_from(Workflow)
-        .where(Workflow.status == "queued", Workflow.queued_at < workflow.queued_at)
+        .where(
+            Workflow.status == "queued",
+            Workflow.lane == workflow.lane,
+            Workflow.queued_at < workflow.queued_at,
+        )
     )
 
 
@@ -161,17 +194,18 @@ def _newest_or_404(session: Session, project_id: uuid.UUID) -> Workflow:
 # --- For the worker ---
 
 
-def claim(session: Session) -> Job | None:
+def claim(session: Session, lane: Lane) -> Job | None:
     """Take the workflow that has waited longest, if there is one."""
     now = func.clock_timestamp()
     # Two workers never get the same row, and never wait for each other.
     waiting_longest = (
         select(Workflow.id)
         .where(
+            Workflow.lane == lane,
             or_(
                 Workflow.status == "queued",
                 and_(Workflow.status == "running", Workflow.claimed_until < now),
-            )
+            ),
         )
         .order_by(Workflow.queued_at)
         .limit(1)
@@ -205,12 +239,12 @@ def renew(session: Session, job: Job) -> None:
 
 
 def start_next_step(session: Session, job: Job) -> Step | None:
-    """The first unfinished step. Without one, the workflow is done."""
+    """The first unfinished step. Without one, the workflow is done or waits for the user."""
     workflow = _hold(session, job)
     runs = selected_runs(session, workflow.id)
     index = next((i for i, run in enumerate(runs) if run.status != "done"), None)
     if index is None:
-        workflow.status = "done"
+        workflow.status = "draft" if runs[-1].tool_id == PLANNER else "done"
         session.commit()
         return None
     run = runs[index]

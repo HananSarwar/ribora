@@ -184,12 +184,28 @@
   position: absolute;
   animation: float 8s ease-in-out infinite alternate;
 }
-.cell img {
+.cell-image {
+  --hue: 0deg;
+  --blur: 0px;
   display: block;
   width: 100%;
   height: 100%;
   filter: hue-rotate(var(--hue)) blur(var(--blur));
   animation: hue 18s linear infinite;
+}
+.cell-inside {
+  animation:
+    hue 18s linear infinite,
+    turn 11s ease-in-out infinite alternate;
+}
+.cells-home {
+  --big: clamp(330px, calc(100vh - 130px), 548px);
+}
+.big-cell {
+  top: calc((100% - 44px - var(--big)) / 2);
+  right: -1%;
+  width: var(--big);
+  height: var(--big);
 }
 /* In the light theme, full-colour cells need something dark behind them. */
 [data-theme="light"] .cells-vivid {
@@ -206,14 +222,38 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(10, 32, 120, 0.92), rgba(24, 72, 210, 0.78) 52%, rgba(92, 92, 255, 0.38) 76%, transparent);
 }
+[data-theme="light"] .cells-home::before {
+  top: calc((100% - 44px - var(--big)) / 2 - 100px);
+  right: calc(-1% - 100px);
+  width: calc(var(--big) + 200px);
+  height: calc(var(--big) + 200px);
+}
 .helix {
   max-width: none;
   animation: helix 38s linear infinite;
 }
-.flow {
+.rainbow {
   background: linear-gradient(90deg, #17e6b4, #22b8ff, #8b5cff, #ff4fa8, #ff8a3d, #ffd84d, #17e6b4) 0 0 / 200% 100%;
-  transition: width 0.5s ease-out;
   animation: flow 9s linear infinite;
+}
+.flow-slide {
+  background-size: 200% 100%;
+  animation: flow 9s linear infinite;
+}
+.ai-button {
+  background-image: linear-gradient(90deg, #35e0f0, #6cb8ff, #35e0f0);
+  color: #031427;
+}
+[data-theme="dark"] .icon-tile {
+  filter: saturate(0.68) brightness(0.98);
+}
+.waiting-ring {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--track);
+  border-top-color: var(--ai);
+  border-radius: 50%;
 }
 .spin {
   animation: spin 1.4s linear infinite;
@@ -252,6 +292,10 @@
   from { transform: translate(0, -7px) rotate(-2deg); }
   to { transform: translate(-8px, 9px) rotate(3deg); }
 }
+@keyframes turn {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(7deg); }
+}
 @keyframes hue {
   from { filter: hue-rotate(var(--hue)) blur(var(--blur)); }
   to { filter: hue-rotate(calc(var(--hue) + 360deg)) blur(var(--blur)); }
@@ -269,10 +313,21 @@
   .cells { opacity: 0.22; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sway, .cell, .cell img, .helix, .flow, .spin, .enter, .swap { animation: none; }
+  .sway, .cell, .cell-image, .helix, .rainbow, .flow-slide, .spin, .enter, .swap { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-theme] { --card: var(--solid); }
+}
+
+/* On low laptop screens the whole question fits above the fold. */
+@media (max-height: 539px) and (min-width: 901px) {
+  .home-hero { padding-block: 4px 62px; gap: 2px; }
+  .home-question { gap: 7px; }
+  .home-question h1 { font-size: 40px; }
+  .home-question > p { max-width: none; font-size: 15px; line-height: 1.35; }
+  .home-question textarea { font-size: 17px; line-height: 1.35; }
+  .home-question button { min-height: 36px; }
+  .question-box { padding: 8px 16px 10px; gap: 2px; }
 }
 
 /* On phones the menu becomes a bar at the bottom. */

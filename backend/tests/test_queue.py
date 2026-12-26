@@ -53,14 +53,14 @@ def test_from_waiting_to_done(api, start, work):
 
 def test_the_longest_waiting_goes_first(session, start):
     projects = [start(), start()]
-    claimed = [f"/projects/{queue.claim(session).project_id}" for _ in projects]
+    claimed = [f"/projects/{queue.claim(session, 'tools').project_id}" for _ in projects]
     assert claimed == projects
-    assert queue.claim(session) is None
+    assert queue.claim(session, "tools") is None
 
 
 def test_another_worker_continues_after_a_crash(session, start, progress, work):
     project = start()
-    crashed = queue.claim(session)
+    crashed = queue.claim(session, "tools")
     step = queue.start_next_step(session, crashed)
     queue.finish_step(session, crashed, step, {"rows": [{"aligned": "MALW"}] * 3}, "1")
     queue.start_next_step(session, crashed)
@@ -77,16 +77,16 @@ def test_another_worker_continues_after_a_crash(session, start, progress, work):
 
 def test_a_renewed_claim_is_not_taken(session, start):
     start()
-    job = queue.claim(session)
+    job = queue.claim(session, "tools")
     expire_claims(session)
     queue.renew(session, job)
-    assert queue.claim(session) is None
+    assert queue.claim(session, "tools") is None
 
 
 def test_a_workflow_that_keeps_crashing_fails(session, start, progress, work):
     project = start()
     for _ in range(queue.MAX_ATTEMPTS):
-        queue.claim(session)
+        queue.claim(session, "tools")
         expire_claims(session)
     work()
     assert progress(project) == ("failed", ["failed", "queued"])
@@ -127,7 +127,7 @@ def test_stopping(api, session, start, progress, work):
     assert progress(waiting) == ("stopped", ["queued", "queued"])
 
     running = start()
-    job = queue.claim(session)
+    job = queue.claim(session, "tools")
     step = queue.start_next_step(session, job)
     api.post(f"{running}/stop")
     with pytest.raises(queue.ClaimLost):
@@ -169,7 +169,7 @@ def test_many_workers_never_share_a_workflow(engine):
 
     def take():
         with Session(engine) as session:
-            while job := queue.claim(session):
+            while job := queue.claim(session, "tools"):
                 claimed.append(job.project_id)
 
     try:

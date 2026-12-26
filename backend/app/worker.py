@@ -1,12 +1,12 @@
 """Runs the workflows in the queue: python -m app.worker
 
-Start as many of these as the server has room for. Each one runs one workflow at a time.
+Start as many of these as the server has room for. Each one runs the biology tools for one
+workflow at a time, and meanwhile waits for up to AI_AT_ONCE answers of the AI.
 """
 
 import logging
 import signal
 import threading
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -20,7 +20,9 @@ from app.tools.errors import ToolError
 
 logger = logging.getLogger(__name__)
 
-LOOK_EVERY_SECONDS = 0.5
+AI_AT_ONCE = 8
+# Eight threads look for questions, so together they still look four times per second.
+LOOK_EVERY_SECONDS: dict[queue.Lane, float] = {"tools": 0.5, "ai": 2}
 WAIT_AFTER_DATABASE_ERROR_SECONDS = 5
 CLEAN_CACHE_EVERY_SECONDS = 3600
 
@@ -73,15 +75,36 @@ def keep_claim(job: queue.Job) -> Iterator[None]:
         thread.join()
 
 
-def run_next(client: httpx2.Client) -> bool:
+def run_next(client: httpx2.Client, lane: queue.Lane) -> bool:
     """Run one workflow. Returns whether there was one."""
     with Session(engine) as session:
-        job = queue.claim(session)
+        job = queue.claim(session, lane)
         if job is None:
             return False
         with keep_claim(job):
             run_job(session, client, job)
     return True
+
+
+def work(client: httpx2.Client, lane: queue.Lane, stopping: threading.Event) -> None:
+    """Run one workflow after another, until the worker stops."""
+    while not stopping.is_set():
+        try:
+            if not run_next(client, lane):
+                stopping.wait(LOOK_EVERY_SECONDS[lane])
+        except SQLAlchemyError:
+            logger.exception("Database problem, trying again soon")
+            stopping.wait(WAIT_AFTER_DATABASE_ERROR_SECONDS)
+
+
+def clean_cache(stopping: threading.Event) -> None:
+    while not stopping.is_set():
+        try:
+            with Session(engine) as session:
+                cache.remove_expired(session)
+        except SQLAlchemyError:
+            logger.exception("Could not clean the cache")
+        stopping.wait(CLEAN_CACHE_EVERY_SECONDS)
 
 
 def main() -> None:
@@ -91,20 +114,15 @@ def main() -> None:
     for signal_number in (signal.SIGTERM, signal.SIGINT):
         signal.signal(signal_number, lambda *_: stopping.set())
 
-    logger.info("Worker started")
-    next_cleaning = time.monotonic()
     with httpx2.Client(timeout=20, follow_redirects=True) as client:
-        while not stopping.is_set():
-            try:
-                if time.monotonic() >= next_cleaning:
-                    with Session(engine) as session:
-                        cache.remove_expired(session)
-                    next_cleaning = time.monotonic() + CLEAN_CACHE_EVERY_SECONDS
-                if not run_next(client):
-                    stopping.wait(LOOK_EVERY_SECONDS)
-            except SQLAlchemyError:
-                logger.exception("Database problem, trying again soon")
-                stopping.wait(WAIT_AFTER_DATABASE_ERROR_SECONDS)
+        lanes: list[queue.Lane] = ["tools"] + ["ai"] * AI_AT_ONCE
+        threads = [threading.Thread(target=work, args=(client, lane, stopping)) for lane in lanes]
+        threads.append(threading.Thread(target=clean_cache, args=(stopping,)))
+        for thread in threads:
+            thread.start()
+        logger.info("Worker started")
+        for thread in threads:
+            thread.join()
     logger.info("Worker stopped")
 
 
