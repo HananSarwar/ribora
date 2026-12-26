@@ -210,11 +210,39 @@
   max-width: none;
   animation: helix 38s linear infinite;
 }
+.flow {
+  background: linear-gradient(90deg, #17e6b4, #22b8ff, #8b5cff, #ff4fa8, #ff8a3d, #ffd84d, #17e6b4) 0 0 / 200% 100%;
+  transition: width 0.5s ease-out;
+  animation: flow 9s linear infinite;
+}
+.spin {
+  animation: spin 1.4s linear infinite;
+}
+/* Something dark behind the ribosome. */
+.halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(128%, 680px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20, 34, 66, 0.62), rgba(36, 60, 112, 0.38) 58%, transparent);
+}
+[data-theme="light"] .halo {
+  background: radial-gradient(closest-side, rgba(10, 32, 120, 0.92), rgba(24, 72, 210, 0.76) 50%, rgba(92, 92, 255, 0.34) 76%, transparent);
+}
+.fade-sides {
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
 .enter {
   animation: focus 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .swap {
   animation: swap 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes flow {
+  to { background-position: 200% 0; }
 }
 @keyframes sway {
   from { transform: translate(-3%, -4%); }
@@ -241,7 +269,7 @@
   .cells { opacity: 0.22; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sway, .cell, .cell img, .helix, .enter, .swap { animation: none; }
+  .sway, .cell, .cell img, .helix, .flow, .spin, .enter, .swap { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-theme] { --card: var(--solid); }

@@ -30,7 +30,7 @@ def test_broken_headers_are_refused(site, header):
 def test_the_site_with_the_password(site):
     site.auth = (b"anyone", PASSWORD.encode())
     assert site.get("/api/projects").json() == []
-    assert site.post("/api/projects", json={"title": "Mine"}).status_code == 201
+    assert site.post("/api/comparisons", json={"items": []}).status_code == 422
     assert site.get("/api/nothing").status_code == 404
     assert site.get("/assets/app.js").text == "run()"
     assert site.get("/assets/gone.js").status_code == 404

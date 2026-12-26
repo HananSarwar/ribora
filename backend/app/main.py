@@ -1,8 +1,14 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as NoFreeConnection
 
 from app.api import comparisons, health, projects, runs
 from app.tools.errors import ToolError
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Ribora API")
 app.include_router(health.router)
@@ -14,3 +20,13 @@ app.include_router(comparisons.router)
 @app.exception_handler(ToolError)
 def show_tool_error(request: Request, error: ToolError) -> JSONResponse:
     return JSONResponse(status_code=error.status_code, content={"detail": str(error)})
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(NoFreeConnection)
+def show_database_error(request: Request, error: Exception) -> JSONResponse:
+    logger.error("Database problem at %s", request.url.path, exc_info=error)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Ribora is busy right now. Please try again in a minute."},
+    )

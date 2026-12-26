@@ -10,11 +10,11 @@ MAX_LETTERS = 1500
 
 def align(label: str, command: list[str], sequences: list[str]) -> list[str]:
     """Line sequences up. Returns them in the same order, with "-" for gaps."""
-    if len(sequences) < 2:
-        raise InvalidInput("Choose at least two sequences to compare.")
     check_count(len(sequences))
     if max(map(len, sequences)) > MAX_LETTERS:
-        raise InvalidInput(f"Each sequence can have at most {MAX_LETTERS} letters.")
+        raise InvalidInput(
+            f"These proteins are too long. Each one can have at most {MAX_LETTERS} letters."
+        )
 
     output = program.run(label, command, program.to_fasta(sequences)).stdout
     # Each record is ">number", then the letters over one or more lines.
@@ -26,5 +26,7 @@ def align(label: str, command: list[str], sequences: list[str]) -> list[str]:
 
 
 def check_count(count: int) -> None:
+    if count < 2:
+        raise InvalidInput("Choose at least two sequences to compare.")
     if count > MAX_SEQUENCES:
         raise InvalidInput(f"Choose at most {MAX_SEQUENCES} sequences.")

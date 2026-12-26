@@ -9,6 +9,8 @@ the right bioinformatics tools, shows you the plan, and runs it once you approve
 |---|---|
 | `backend/` | FastAPI server |
 | `backend/app/models.py` | Database tables |
+| `backend/app/queue.py` | Work waiting for a worker |
+| `backend/app/worker.py` | Runs the work in the queue |
 | `backend/migrations/` | Changes to the tables, in order |
 | `frontend/` | React app |
 | `Dockerfile` | Builds the backend, and the whole site for hosting |
@@ -36,6 +38,21 @@ These show whether the backend works:
 
 PostgreSQL keeps the password it was first started with. To change it later, run
 `docker compose down -v` first. This deletes the local database.
+
+## Many people at once
+
+The website only puts work in a queue, which is a table in PostgreSQL. Separate
+**workers** take it from there and run the biology tools, so a rush makes people wait
+a little instead of stopping the site. If a worker dies, another one goes on with its
+work after a minute.
+
+There are two workers. For more:
+
+```bash
+docker compose up --scale worker=6
+```
+
+A good number is one for each processor core. Each needs up to about 200 MB of memory.
 
 ## Compare your own sequences
 

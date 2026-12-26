@@ -1,8 +1,6 @@
 import uuid
-from collections.abc import Iterator
 from typing import Annotated
 
-import httpx2
 from fastapi import Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -16,11 +14,6 @@ DEMO_EMAIL = "demo@example.com"
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
-def get_http_client() -> Iterator[httpx2.Client]:
-    with httpx2.Client(timeout=20, follow_redirects=True) as client:
-        yield client
-
-
 def get_current_user(session: SessionDep) -> User:
     """TODO: replace with real login. Until then everyone shares one demo user."""
     find = select(User).where(User.email == DEMO_EMAIL)
@@ -32,7 +25,6 @@ def get_current_user(session: SessionDep) -> User:
     return user
 
 
-HttpClientDep = Annotated[httpx2.Client, Depends(get_http_client)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 

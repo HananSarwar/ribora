@@ -1,74 +1,46 @@
 import subprocess
-import uuid
 
 import pytest
-from sqlalchemy import func, select
 
-from app.models import StepRun
 from app.tools import clustalo, mafft, program
 from app.tools.errors import InvalidInput, ToolError, ToolUnavailable
-from tests.conftest import COW, HUMAN
+from tests.conftest import COW, HUMAN, pasted
 
 
-def align(api, project_url, *ids):
-    return api.post(f"{project_url}/alignments", json={"sequence_ids": ids})
-
-
-def test_insulins_are_lined_up_and_saved(api, project_url, add):
-    cow, human = add("Cow", COW), add("Human", HUMAN)
-    response = align(api, project_url, human, cow)
-    assert response.status_code == 201
-    run = response.json()
+@pytest.mark.parametrize(("tool", "version"), [("clustalo", "1.2"), ("mafft", "7.")])
+def test_insulins_are_lined_up(compare, api, tool, version):
+    project = compare(pasted("Human", HUMAN), pasted("Cow", COW), tool=tool)
+    run = api.get(f"{project}/results").json()["alignment"]
+    assert run["tool_id"] == tool
+    assert run["tool_version"].startswith(version)
     rows = run["result"]["rows"]
-    assert [row["species"] for row in rows] == ["Human", "Cow"]
+    assert [row["name"] for row in rows] == ["Human", "Cow"]
     assert [row["aligned"].replace("-", "") for row in rows] == [HUMAN, COW]
     # Cow is 5 letters shorter, so the gaps make both rows equally long.
     assert [len(row["aligned"]) for row in rows] == [110, 110]
-    assert (run["status"], run["run_by"], run["tool_id"]) == ("done", "user", "clustalo")
-    assert run["tool_version"].startswith("1.2")
-    assert api.get(f"{project_url}/runs/{run['id']}").json() == run
 
 
-def test_choices_that_cannot_be_compared(api, project_url, add, session):
-    human, dna = add("Human", HUMAN), add("Human", "ATGGCC", kind="dna")
-    for ids, message in [
-        ([], "at least two"),
-        ([human], "at least two"),
-        ([human, human], "only once"),
-        ([human, dna], "cannot be compared"),
-        ([human, str(uuid.uuid4())], "not in this project"),
-    ]:
-        response = align(api, project_url, *ids)
-        assert response.status_code == 422
-        assert message in response.json()["detail"]
-    assert session.scalar(select(func.count()).select_from(StepRun)) == 0
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [("given", ["Human", "Far", "Near"]), ("similar", ["Human", "Near", "Far"])],
+)
+def test_order(compare, api, order, expected):
+    items = [("Human", "MALWMRLLPL"), ("Far", "MAKWKRKLPK"), ("Near", "MALWMRLLPK")]
+    project = compare(*(pasted(*item) for item in items), order=order)
+    rows = api.get(f"{project}/results").json()["alignment"]["result"]["rows"]
+    assert [row["name"] for row in rows] == expected
 
 
-def test_a_run_is_hidden_from_other_projects(api, project_url, add):
-    run = align(api, project_url, add("Human", HUMAN), add("Cow", COW)).json()
-    other = api.post("/projects", json={"title": "Other"}).json()
-    assert api.get(f"/projects/{other['id']}/runs/{run['id']}").status_code == 404
+def test_the_same_work_is_done_once(compare, monkeypatch):
+    items = [pasted("a", "MALWMRLLPL"), pasted("b", "MALWMRLLPK"), pasted("c", "MALWMRLLPR")]
+    compare(*items)
 
+    def refuse(*args):
+        raise AssertionError("This should come from the cache")
 
-def test_mafft_lines_them_up_too(api, project_url, add):
-    body = {"sequence_ids": [add("Human", HUMAN), add("Cow", COW)], "tool": "mafft"}
-    run = api.post(f"{project_url}/alignments", json=body).json()
-    assert run["tool_id"] == "mafft"
-    assert run["tool_version"].startswith("7.")
-    assert [len(row["aligned"]) for row in run["result"]["rows"]] == [110, 110]
-    assert api.get(f"{project_url}/results").json()["alignment"] == run
-
-
-def test_most_similar_first(api, project_url, add):
-    rows = [("Human", "MALWMRLLPL"), ("Far", "MAKWKRKLPK"), ("Near", "MALWMRLLPK")]
-    ids = [add(*row) for row in rows]
-    for order, expected in [
-        ("given", ["Human", "Far", "Near"]),
-        ("similar", ["Human", "Near", "Far"]),
-    ]:
-        body = {"sequence_ids": ids, "order": order}
-        run = api.post(f"{project_url}/alignments", json=body).json()
-        assert [row["species"] for row in run["result"]["rows"]] == expected
+    monkeypatch.setattr(clustalo, "align", refuse)
+    monkeypatch.setattr(program, "run", refuse)
+    compare(*items, title="Again, under other names")
 
 
 @pytest.mark.parametrize("tool", [clustalo, mafft])
@@ -84,6 +56,8 @@ def test_rare_letters_survive(tool):
 
 
 def test_limits():
+    with pytest.raises(InvalidInput, match="at least two"):
+        clustalo.align("protein", ["MA"])
     with pytest.raises(InvalidInput, match="at most 20 sequences"):
         clustalo.align("protein", ["MA"] * 21)
     with pytest.raises(InvalidInput, match="at most 1500 letters"):

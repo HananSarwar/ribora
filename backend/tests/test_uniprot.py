@@ -1,24 +1,21 @@
 import httpx2
 import pytest
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 
+from app import sequences
+from app.models import ApiCache, Sequence
 from app.tools import uniprot as uniprot_tool
-from tests.conftest import INSULIN
+from app.tools.errors import InvalidInput, NotFound, ToolError, ToolUnavailable
+from tests.conftest import INSULIN, pasted
+
+OTHER = pasted("Mine", "MALW")
 
 
-def add(api, url, accession="P01308"):
-    return api.post(f"{url}/uniprot", json={"accession": accession})
-
-
-def test_insulin_is_saved_in_the_project(api, url, uniprot):
-    response = add(api, url, " p01308 ")
-    assert response.status_code == 200
-    saved = response.json()
-    assert saved["name"] == "Insulin"
-    assert saved["species"] == "Human"
-    assert saved["residues"] == "MALWMRLLPL"
-    assert saved["accession"] == "P01308"
-    assert api.get(url).json() == [saved]
+def test_insulin_is_saved_in_the_project(compare, uniprot, session):
+    compare({"accession": " p01308 "}, OTHER)
+    saved = session.scalars(select(Sequence).where(Sequence.source == "uniprot")).one()
+    assert (saved.name, saved.species) == ("Insulin", "Human")
+    assert (saved.residues, saved.accession) == ("MALWMRLLPL", "P01308")
     assert uniprot.requests[0].url.path == "/uniprotkb/P01308.json"
 
 
@@ -34,69 +31,56 @@ def test_bovine_is_shown_as_cow():
     assert uniprot_tool.parse(INSULIN | {"organism": organism}).species == "Cow"
 
 
-def test_asking_again_uses_the_saved_answer(api, url, uniprot):
-    assert add(api, url).json() == add(api, url).json()
+def test_names_when_the_usual_ones_are_missing():
+    entry = uniprot_tool.parse(
+        INSULIN
+        | {
+            "organism": {"scientificName": "Cavia porcellus"},
+            "proteinDescription": {"submissionNames": [{"fullName": {"value": "Insulin-like"}}]},
+        }
+    )
+    assert (entry.name, entry.species) == ("Insulin-like", "Cavia porcellus")
+
+
+def test_other_projects_use_the_saved_answer(compare, uniprot, session):
+    compare({"accession": "P01308"}, OTHER)
+    compare({"accession": "P01308"}, OTHER)
     assert len(uniprot.requests) == 1
-    assert len(api.get(url).json()) == 1
 
-
-def test_an_old_saved_answer_is_fetched_again(api, url, uniprot, session):
-    add(api, url)
     session.execute(text("UPDATE api_cache SET expires_at = now() - interval '1 day'"))
-    assert add(api, url).status_code == 200
+    compare({"accession": "P01308"}, OTHER)
     assert len(uniprot.requests) == 2
 
 
 @pytest.mark.parametrize("accession", ["", "insulin", "P0130", "P01308/../x", "P01308-2"])
-def test_a_wrong_id_never_reaches_uniprot(api, url, uniprot, accession):
-    response = add(api, url, accession)
-    assert response.status_code == 422
-    assert "looks like P01308" in response.json()["detail"]
-    assert uniprot.requests == []
+def test_a_wrong_id_is_refused(accession):
+    with pytest.raises(InvalidInput, match="looks like P01308"):
+        uniprot_tool.clean_accession(accession)
 
 
 @pytest.mark.parametrize(
-    ("answer", "status"),
+    ("answer", "expected"),
     [
-        (httpx2.Response(404), 404),
-        (httpx2.Response(200, json={"entryType": "Inactive", "primaryAccession": "P01308"}), 404),
-        (httpx2.Response(429), 503),
-        (httpx2.Response(500), 503),
-        (httpx2.ConnectTimeout("slow"), 503),
-        (httpx2.Response(200, text="<html>"), 502),
-        (httpx2.Response(200, json={"primaryAccession": "P01308"}), 502),
+        (httpx2.Response(404), NotFound),
+        (httpx2.Response(200, json={"entryType": "Inactive"}), NotFound),
+        (httpx2.Response(429), ToolUnavailable),
+        (httpx2.Response(500), ToolUnavailable),
+        (httpx2.ConnectTimeout("slow"), ToolUnavailable),
+        (httpx2.Response(200, text="<html>"), ToolError),
+        (httpx2.Response(200, json={"primaryAccession": "P01308"}), ToolError),
     ],
 )
-def test_uniprot_problems_are_explained_and_not_saved(api, url, uniprot, answer, status):
+def test_uniprot_problems_are_explained_and_not_saved(
+    session, uniprot, make_project, answer, expected
+):
     uniprot.answer = answer
-    response = add(api, url)
-    assert response.status_code == status
-    assert "UniProt" in response.json()["detail"]
-    assert api.get(url).json() == []
-
-    uniprot.answer = httpx2.Response(200, json=INSULIN)
-    assert add(api, url).status_code == 200
+    client = httpx2.Client(transport=httpx2.MockTransport(uniprot))
+    with pytest.raises(expected, match="UniProt"):
+        sequences.fetch_all(session, client, make_project().id, [{"accession": "P01308"}], False)
+    assert session.scalar(select(func.count()).select_from(ApiCache)) == 0
 
 
-def test_names_when_the_usual_ones_are_missing(api, url, uniprot):
-    uniprot.answer = httpx2.Response(
-        200,
-        json=INSULIN
-        | {
-            "organism": {"scientificName": "Cavia porcellus"},
-            "proteinDescription": {"submissionNames": [{"fullName": {"value": "Insulin-like"}}]},
-        },
-    )
-    saved = add(api, url).json()
-    assert (saved["name"], saved["species"]) == ("Insulin-like", "Cavia porcellus")
-
-
-def test_unknown_project(api, uniprot):
-    url = "/projects/00000000-0000-0000-0000-000000000000/sequences"
-    assert add(api, url).status_code == 404
-    assert uniprot.requests == []
-
-
-def test_another_users_project_is_hidden(api, url, session):
-    session.execute(text("UPDATE users SET email = 'someone@example.com'"))
-    assert api.get(url).status_code == 404
+def test_an_old_id_for_the_same_protein(compare, api, uniprot):
+    project = compare({"accession": "P01308"}, {"accession": "Q5EEX2"})
+    step = api.get(f"{project}/progress").json()["steps"][0]
+    assert "are the same protein" in step["error"]

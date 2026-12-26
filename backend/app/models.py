@@ -72,11 +72,10 @@ class User(Base):
 
 class Project(Base):
     __tablename__ = "projects"
+    __table_args__ = (Index("ix_projects_user_id_created_at", "user_id", "created_at", "id"),)
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     title: Mapped[str]
     created_at: Mapped[datetime] = created_now()
 
@@ -121,7 +120,12 @@ class Workflow(Base):
     __tablename__ = "workflows"
     __table_args__ = (
         one_of("origin", "ai", "user", "template"),
-        one_of("status", "draft", "running", "done", "failed"),
+        one_of("status", "draft", "queued", "running", "done", "failed", "stopped"),
+        Index(
+            "ix_workflows_unfinished",
+            "queued_at",
+            postgresql_where=text("status IN ('queued', 'running')"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -131,6 +135,11 @@ class Workflow(Base):
     origin: Mapped[str]
     prompt: Mapped[str | None]
     status: Mapped[str] = mapped_column(server_default="draft")
+    # The next four belong to the queue, see app/queue.py.
+    queued_at: Mapped[datetime | None]
+    claim_id: Mapped[uuid.UUID | None]
+    claimed_until: Mapped[datetime | None]
+    attempts: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = created_now()
 
 

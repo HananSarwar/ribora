@@ -1,6 +1,6 @@
 from alembic import context
 
-from app.db import get_engine
+from app.db import engine
 from app.models import Base
 
 
@@ -15,5 +15,5 @@ connection = context.config.attributes.get("connection")
 if connection is not None:
     run(connection)
 else:
-    with get_engine().connect() as connection:
+    with engine.connect() as connection:
         run(connection)

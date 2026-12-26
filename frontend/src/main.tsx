@@ -12,6 +12,7 @@ import { Layout } from "./components/Layout";
 import { ComingSoon } from "./pages/ComingSoon";
 import { ComparePage } from "./pages/ComparePage";
 import { ResultsPage } from "./pages/results/ResultsPage";
+import { RunningPage } from "./pages/running/RunningPage";
 import { StartPage } from "./pages/StartPage";
 
 createRoot(document.getElementById("root")!).render(
@@ -22,6 +23,7 @@ createRoot(document.getElementById("root")!).render(
           <Route index element={<StartPage />} />
           <Route path="tools/compare" element={<ComparePage />} />
           <Route path="projects/:projectId" element={<ResultsPage />} />
+          <Route path="projects/:projectId/running" element={<RunningPage />} />
           <Route path="*" element={<ComingSoon />} />
         </Route>
       </Routes>

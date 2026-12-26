@@ -1,4 +1,3 @@
-import uuid
 from pathlib import Path
 
 import httpx2
@@ -9,11 +8,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_http_client
+from app import queue, worker
 from app.config import get_settings
 from app.db import get_session
 from app.main import app
-from app.models import Sequence
+from app.models import Project, User
 
 TEST_DB = "ribora_test"
 
@@ -96,14 +95,17 @@ def session(engine):
 
 class FakeUniprot:
     def __init__(self):
-        self.answer = httpx2.Response(200, json=INSULIN)
+        self.answers = {}
+        # Set this to give every request the same answer.
+        self.answer = None
         self.requests = []
 
     def __call__(self, request):
         self.requests.append(request)
         if isinstance(self.answer, Exception):
             raise self.answer
-        return self.answer
+        accession = request.url.path.split("/")[-1].removesuffix(".json")
+        return self.answer or httpx2.Response(200, json=self.answers.get(accession, INSULIN))
 
 
 @pytest.fixture
@@ -112,39 +114,50 @@ def uniprot():
 
 
 @pytest.fixture
-def api(session, uniprot):
+def api(session):
     app.dependency_overrides[get_session] = lambda: session
-    app.dependency_overrides[get_http_client] = lambda: httpx2.Client(
-        transport=httpx2.MockTransport(uniprot)
-    )
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
-def url(api):
-    project = api.post("/projects", json={"title": "Insulin in mammals"}).json()
-    return f"/projects/{project['id']}/sequences"
+def work(session, uniprot):
+    """Do everything in the queue, like a worker."""
+
+    def work():
+        with httpx2.Client(transport=httpx2.MockTransport(uniprot)) as client:
+            while job := queue.claim(session):
+                worker.run_job(session, client, job)
+
+    return work
 
 
 @pytest.fixture
-def project_url(url):
-    return url.removesuffix("/sequences")
-
-
-@pytest.fixture
-def add(session, project_url):
-    def add(species, residues, kind="protein"):
-        row = Sequence(
-            project_id=uuid.UUID(project_url.split("/")[-1]),
-            name="Insulin",
-            species=species,
-            kind=kind,
-            residues=residues,
-            source="user",
-        )
-        session.add(row)
+def make_project(session):
+    def make_project():
+        user = User(email="student@example.com", name="Student")
+        session.add(user)
         session.flush()
-        return str(row.id)
+        project = Project(user_id=user.id, title="Insulin in mammals")
+        session.add(project)
+        session.flush()
+        return project
 
-    return add
+    return make_project
+
+
+def pasted(name, residues):
+    return {"name": name, "residues": residues}
+
+
+@pytest.fixture
+def compare(api, work):
+    """Start a comparison, let the worker finish it and return the address of the project."""
+
+    def compare(*items, **options):
+        response = api.post("/comparisons", json={"items": items, **options})
+        assert response.status_code == 202, response.text
+        work()
+        return f"/projects/{response.json()['id']}"
+
+    return compare

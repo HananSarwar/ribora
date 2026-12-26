@@ -2,8 +2,9 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { Body, Hero } from "../components/Hero";
-import { api, type Order, type ToolId } from "../lib/api";
+import { api, type AlignerId, type Order } from "../lib/api";
 import { read, write } from "../lib/fasta";
+import { TOOL_NAMES } from "../lib/tools";
 
 // The B chain of insulin.
 const EXAMPLE = `>Human
@@ -19,9 +20,9 @@ FVKQHLCGSHLVEALYLVCGERGFFYTPMS
 >Guinea_pig
 FVSRHLCGSNLVETLYSVCQDDGFFYIPKD`;
 
-const TOOLS: { id: ToolId; name: string; text: string }[] = [
-  { id: "clustalo", name: "Clustal Omega", text: "Good first choice for class work" },
-  { id: "mafft", name: "MAFFT", text: "Fast, also good for many sequences" },
+const ALIGNERS: { id: AlignerId; text: string }[] = [
+  { id: "clustalo", text: "Good first choice for class work" },
+  { id: "mafft", text: "Fast, also good for many sequences" },
 ];
 
 const SMALL_BUTTON = "button-outline glass min-h-11! text-[15px]";
@@ -32,22 +33,18 @@ export function ComparePage() {
   // "Do this step myself" on the Results screen brings a project along.
   const projectId = useSearchParams()[0].get("project");
   const [text, setText] = useState(projectId ? "" : EXAMPLE);
-  const [tool, setTool] = useState<ToolId>("clustalo");
+  const [tool, setTool] = useState<AlignerId>("clustalo");
   const [order, setOrder] = useState<Order>("given");
-  const [running, setRunning] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
     if (!projectId) return;
     let current = true;
-    api.results(projectId).then(
-      ({ alignment }) => {
-        if (!current || !alignment) return;
-        const entries = alignment.result.rows.map(({ accession, name, aligned }) =>
-          accession ? { id: accession } : { name, letters: aligned.replaceAll("-", "") },
-        );
+    api.items(projectId).then(
+      (saved) => {
         // Keep what the user may have typed in the meantime.
-        setText((typed) => typed || write(entries));
+        if (current) setText((typed) => typed || write(saved));
       },
       (problem: Error) => current && setError(problem.message),
     );
@@ -63,16 +60,16 @@ export function ComparePage() {
     setError(undefined);
   }
 
-  async function run(event: FormEvent) {
+  async function start(event: FormEvent) {
     event.preventDefault();
     setError(undefined);
-    setRunning(true);
+    setStarting(true);
     try {
       const project = await api.compare({ items, tool, order });
-      await navigate(`/projects/${project.id}`);
+      await navigate(`/projects/${project.id}/running`);
     } catch (failure) {
       setError((failure as Error).message);
-      setRunning(false);
+      setStarting(false);
     }
   }
 
@@ -91,7 +88,7 @@ export function ComparePage() {
       <Body>
         <div className="flex flex-wrap items-start gap-7">
           <form
-            onSubmit={run}
+            onSubmit={start}
             className="panel glass flex min-w-0 flex-[999_1_560px] flex-col gap-5.5 p-6 max-[760px]:flex-[1_1_100%] max-[760px]:p-4"
           >
             <div className="flex flex-col gap-2.5">
@@ -140,7 +137,7 @@ export function ComparePage() {
             <fieldset className="min-w-0">
               <legend className="pb-2.5 text-lg font-semibold">Tool</legend>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-                {TOOLS.map(({ id, name, text: about }) => (
+                {ALIGNERS.map(({ id, text: about }) => (
                   <label
                     key={id}
                     className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 px-4 py-3.5 ${id === tool ? "border-me bg-same-spot" : "glass border-line"}`}
@@ -153,7 +150,7 @@ export function ComparePage() {
                       className="mt-0.5 size-5 accent-me"
                     />
                     <span>
-                      <strong className="block font-semibold">{name}</strong>
+                      <strong className="block font-semibold">{TOOL_NAMES[id]}</strong>
                       <span className="text-[15px] text-mut2">{about}</span>
                     </span>
                   </label>
@@ -184,10 +181,10 @@ export function ComparePage() {
 
             <button
               type="submit"
-              disabled={problem !== undefined || running}
+              disabled={problem !== undefined || starting}
               className={`min-h-12 self-start rounded-[10px] px-5.5 text-[17px] font-semibold ${problem ? "cursor-not-allowed bg-(--track) text-mut" : "fill-me disabled:cursor-wait disabled:opacity-70"}`}
             >
-              {running ? "Lining them up…" : "Line them up"}
+              {starting ? "Starting…" : "Line them up"}
             </button>
             {error && (
               <p role="alert" className="font-semibold text-bad">

@@ -1,0 +1,40 @@
+"""What each step of a workflow does."""
+
+import uuid
+from typing import Any
+
+import httpx2
+from sqlalchemy.orm import Session
+
+from app import alignments, sequences, trees
+from app.queue import Step
+from app.tools import fasttree
+
+
+def run(
+    session: Session, client: httpx2.Client, project_id: uuid.UUID, step: Step
+) -> tuple[dict[str, Any], str | None]:
+    """Run one step. Returns its result and the version of the tool."""
+    match step.tool_id:
+        case "uniprot":
+            result = sequences.fetch_all(
+                session, client, project_id, step.settings["items"], step.settings["name_project"]
+            )
+            return result, None
+        case "clustalo" | "mafft":
+            # Pasted sequences are saved before the workflow starts, so nothing comes before.
+            chosen = step.input or step.settings
+            result = alignments.align(
+                session,
+                project_id,
+                [uuid.UUID(id_) for id_ in chosen["sequence_ids"]],
+                step.tool_id,
+                step.settings["kind"],
+                step.settings["order"],
+            )
+            return result, alignments.ALIGNERS[step.tool_id].version()
+        case "fasttree":
+            aligned = [row["aligned"] for row in step.input["rows"]]
+            return trees.draw(session, step.settings["kind"], aligned), fasttree.version()
+        case _:
+            raise ValueError(f"No step uses the tool {step.tool_id}")

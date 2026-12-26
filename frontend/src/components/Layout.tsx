@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Header } from "./Header";
 
 export type Theme = "dark" | "light";
@@ -23,7 +24,9 @@ export function Layout() {
       <Header theme={theme} onFlip={() => setTheme(theme === "dark" ? "light" : "dark")} />
       {/* The key makes each screen start fresh and play its entrance. */}
       <main key={pathname}>
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );

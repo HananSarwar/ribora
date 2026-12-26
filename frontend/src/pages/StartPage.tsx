@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Body, Hero } from "../components/Hero";
-import { api, type Project } from "../lib/api";
+import { api, type Project, PROJECTS_PER_PAGE } from "../lib/api";
 
 // Human, chimpanzee, pig, cow and mouse insulin.
 const INSULIN = ["P01308", "P30410", "P01315", "P01317", "P01326"];
@@ -11,23 +11,34 @@ const INSULIN = ["P01308", "P30410", "P01315", "P01317", "P01326"];
 export function StartPage() {
   const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [running, setRunning] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string>();
 
-  useEffect(() => {
-    api.projects().then(setProjects, (problem: Error) => setError(problem.message));
+  const loadMore = useCallback(async (after?: string) => {
+    try {
+      const page = await api.projects(after);
+      setProjects((shown) => (after ? [...shown, ...page] : page));
+      setHasMore(page.length === PROJECTS_PER_PAGE);
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadMore();
+  }, [loadMore]);
 
   async function runInsulin() {
     setError(undefined);
-    setRunning(true);
+    setStarting(true);
     try {
       const items = INSULIN.map((accession) => ({ accession }));
       const project = await api.compare({ items, title: "Insulin in mammals" });
-      await navigate(`/projects/${project.id}`);
+      await navigate(`/projects/${project.id}/running`);
     } catch (problem) {
       setError((problem as Error).message);
-      setRunning(false);
+      setStarting(false);
     }
   }
 
@@ -43,7 +54,7 @@ export function StartPage() {
             <button
               type="button"
               onClick={runInsulin}
-              disabled={running}
+              disabled={starting}
               className="fill-me min-h-12 rounded-[10px] px-5.5 text-[17px] font-semibold disabled:cursor-wait disabled:opacity-70"
             >
               Run the example
@@ -52,9 +63,11 @@ export function StartPage() {
               Compare your own sequences
             </Link>
           </div>
-          <p aria-live="polite" className={error ? "font-semibold text-bad" : "text-mut"}>
-            {error ?? (running && "Getting insulin from UniProt and comparing it…")}
-          </p>
+          {error && (
+            <p role="alert" className="font-semibold text-bad">
+              {error}
+            </p>
+          )}
         </section>
         {projects.length > 0 && (
           <section className="flex flex-col gap-3.5">
@@ -72,6 +85,15 @@ export function StartPage() {
                 </li>
               ))}
             </ul>
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() => loadMore(projects.at(-1)!.id)}
+                className="button-outline glass self-start"
+              >
+                Show more
+              </button>
+            )}
           </section>
         )}
       </Body>

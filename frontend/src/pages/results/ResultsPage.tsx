@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 
 import { Body, Hero } from "../../components/Hero";
 import { inSentence, labels, regions, size } from "../../lib/alignment";
 import { api, type Results, type Row } from "../../lib/api";
+import { isFinished } from "../../lib/progress";
+import { TOOL_NAMES } from "../../lib/tools";
 import { FamilyTree } from "./FamilyTree";
 import { LinedUp } from "./LinedUp";
 import { Sequences } from "./Sequences";
 import { Similar } from "./Similar";
 import { type Comparison, type Lang, type StepId, stepTexts } from "./texts";
-
-const ALIGNERS = { clustalo: "Clustal Omega", mafft: "MAFFT" };
 
 function source(rows: Row[]): string {
   if (rows.every((row) => row.accession)) return "UniProt";
@@ -33,6 +33,11 @@ export function ResultsPage() {
       current = false;
     };
   }, [projectId]);
+
+  // Nothing to see yet, or a problem that the Running screen explains.
+  if (results?.status && (!isFinished(results.status) || !results.alignment)) {
+    return <Navigate to={`/projects/${projectId}/running`} replace />;
+  }
 
   const title = results?.project.title ?? (error ? "Results" : "Loading…");
   return (
@@ -98,7 +103,7 @@ function Steps({ results, learning }: { results: Results; learning: boolean }) {
     // A name the user typed stays as it is.
     reference: reference.species ? inSentence(names[0]!) : names[0]!,
     thing: (alignment!.settings.kind ?? "protein") === "protein" ? "protein" : "sequence",
-    aligner: ALIGNERS[alignment!.tool_id],
+    aligner: TOOL_NAMES[alignment!.tool_id],
     regions: parts,
     total: size(parts),
   };

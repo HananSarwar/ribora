@@ -49,5 +49,5 @@ test.each([
 
 test("writes what it can read", () => {
   const text = "P01308\n>Pig\nFVNQ";
-  expect(write([{ id: "P01308" }, { name: "Pig", letters: "FVNQ" }])).toBe(text);
+  expect(write([{ accession: "P01308" }, { name: "Pig", residues: "FVNQ" }])).toBe(text);
 });

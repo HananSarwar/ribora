@@ -4,6 +4,7 @@ import re
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 import httpx2
 from sqlalchemy import select
@@ -11,8 +12,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import cache
-from app.models import Sequence
-from app.tools import uniprot
+from app.models import Project, Sequence
+from app.tools import aligner, uniprot
 from app.tools.errors import InvalidInput
 
 # UniProt publishes a new release about every eight weeks.
@@ -46,6 +47,8 @@ def clean(pasted: list[tuple[str, str]], with_proteins: bool = False) -> list[Pa
         wrong = re.search(r"[^A-Z]", residues)
         if wrong:
             raise InvalidInput(f"{name} has a character that is not a letter: {wrong[0]}")
+        if len(residues) > aligner.MAX_LETTERS:
+            raise InvalidInput(f"{name} has more than {aligner.MAX_LETTERS} letters.")
         tidy.append((name, residues))
     kinds = [_guess_kind(residues) for _, residues in tidy]
     if with_proteins or "protein" in kinds:
@@ -65,7 +68,7 @@ def _guess_kind(residues: str) -> str:
     return "rna" if "U" in residues and "T" not in residues else "dna"
 
 
-def add_pasted(session: Session, project_id: uuid.UUID, pasted: Pasted) -> Sequence:
+def add_pasted(session: Session, project_id: uuid.UUID, pasted: Pasted) -> uuid.UUID:
     row = Sequence(
         project_id=project_id,
         name=pasted.name,
@@ -74,24 +77,54 @@ def add_pasted(session: Session, project_id: uuid.UUID, pasted: Pasted) -> Seque
         source="user",
     )
     session.add(row)
-    session.commit()
-    return row
+    session.flush()
+    return row.id
 
 
-def add_from_uniprot(
+def list_names(names: list[str]) -> str:
+    """A title such as "Human, Pig and 3 more"."""
+    if len(names) == 2:
+        return f"{names[0]} and {names[1]}"
+    if len(names) == 3:
+        return f"{names[0]}, {names[1]} and {names[2]}"
+    return f"{names[0]}, {names[1]} and {len(names) - 2} more"
+
+
+def fetch_all(
+    session: Session,
+    client: httpx2.Client,
+    project_id: uuid.UUID,
+    items: list[dict[str, str]],
+    name_project: bool,
+) -> dict[str, list[str]]:
+    """Fetch the UniProt entries among the items. The others are already in the project."""
+    ids = [
+        str(_add_from_uniprot(session, client, project_id, item["accession"]))
+        if "accession" in item
+        else item["sequence_id"]
+        for item in items
+    ]
+    if len(set(ids)) < len(ids):
+        # UniProt keeps old IDs, so two different IDs can lead to one entry.
+        raise InvalidInput("Two of these UniProt IDs are the same protein. Leave one out.")
+    if name_project:
+        _name_project(session, project_id, ids)
+    return {"sequence_ids": ids}
+
+
+def _add_from_uniprot(
     session: Session, client: httpx2.Client, project_id: uuid.UUID, accession: str
-) -> Sequence:
-    """Save a UniProt entry in the project. Returns the saved one if it is already there."""
-    accession = uniprot.clean_accession(accession)
-    key = f"uniprot:{accession}:{uniprot.FIELDS}"
-    data = cache.get(session, key)
-    if data is None:
-        data = uniprot.fetch(client, accession)
-        entry = uniprot.parse(data)
-        cache.put(session, key, "uniprot", data, KEEP_UNIPROT_FOR)
-    else:
-        entry = uniprot.parse(data)
+) -> uuid.UUID:
+    """Save a UniProt entry in the project, unless it is already there."""
 
+    def fetch() -> dict[str, Any]:
+        data = uniprot.fetch(client, accession)
+        # Only keep an answer we can read.
+        uniprot.parse(data)
+        return data
+
+    key = f"uniprot:{accession}:{uniprot.FIELDS}"
+    entry = uniprot.parse(cache.remember(session, key, "uniprot", KEEP_UNIPROT_FOR, fetch))
     session.execute(
         insert(Sequence)
         .values(
@@ -110,9 +143,22 @@ def add_from_uniprot(
     )
     session.commit()
     return session.scalars(
-        select(Sequence).where(
+        select(Sequence.id).where(
             Sequence.project_id == project_id,
             Sequence.source == "uniprot",
             Sequence.accession == entry.accession,
         )
     ).one()
+
+
+def _name_project(session: Session, project_id: uuid.UUID, sequence_ids: list[str]) -> None:
+    rows = {
+        str(row.id): row
+        for row in session.scalars(select(Sequence).where(Sequence.project_id == project_id))
+    }
+    names = [rows[id_].species or rows[id_].name for id_ in sequence_ids]
+    if len(set(names)) < len(names):
+        # Two proteins of one species: their own names say more.
+        names = [rows[id_].name for id_ in sequence_ids]
+    session.get_one(Project, project_id).title = list_names(names)
+    session.commit()
