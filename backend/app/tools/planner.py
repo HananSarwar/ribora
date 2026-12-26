@@ -76,8 +76,10 @@ class Answer:
     output_tokens: int
 
 
-def make_client(api_key: str) -> anthropic.Anthropic:
-    return anthropic.Anthropic(api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=1)
+def make_client(api_key: str, base_url: str) -> anthropic.Anthropic:
+    return anthropic.Anthropic(
+        api_key=api_key, base_url=base_url, timeout=TIMEOUT_SECONDS, max_retries=1
+    )
 
 
 def plan(client: anthropic.Anthropic, question: str) -> Answer:

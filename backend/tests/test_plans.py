@@ -77,7 +77,7 @@ class FakeClaude:
 def claude(monkeypatch):
     fake = FakeClaude()
 
-    def make_client(api_key):
+    def make_client(api_key, base_url):
         transport = httpx2.MockTransport(fake)
         http_client = anthropic.DefaultHttpxClient(transport=transport)
         return anthropic.Anthropic(api_key=api_key, http_client=http_client, max_retries=0)
@@ -205,6 +205,13 @@ def test_the_same_question_is_paid_once(ask, claude, session):
     assert len(claude.requests) == 1
     call = session.scalars(select(AiCall)).one()
     assert (call.input_tokens, call.output_tokens) == (1000, 300)
+
+
+def test_practice_answers_are_not_used_for_the_real_ai(ask, claude, monkeypatch):
+    for address in ("http://practice-ai:9000", "https://api.anthropic.com"):
+        monkeypatch.setattr(get_settings(), "anthropic_base_url", address)
+        ask()
+    assert len(claude.requests) == 2
 
 
 def test_the_daily_limit(api, ask, claude, session, monkeypatch):

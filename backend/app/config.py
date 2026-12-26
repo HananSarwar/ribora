@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     site_password: str = ""
     # Without a key the rest of the site works, but the AI does not.
     anthropic_api_key: str = ""
+    # The practice AI has its own address.
+    anthropic_base_url: str = "https://api.anthropic.com"
     # Every call costs money. This is for the whole site, over 24 hours.
     ai_calls_per_day: int = 200
 

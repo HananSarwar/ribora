@@ -43,7 +43,10 @@ def make(
         return _ask_ai(session, run_id, question)
 
     # Many students ask the same thing. Capitals and spaces make no difference.
-    same_question = cache.fingerprint(" ".join(question.lower().split()))
+    # The address keeps answers of the practice AI apart from real ones.
+    same_question = cache.fingerprint(
+        get_settings().anthropic_base_url, " ".join(question.lower().split())
+    )
     key = f"plan:{planner.MODEL}:{planner.VERSION}:{same_question}"
     draft = planner.Draft.model_validate(
         cache.remember(session, key, queue.PLANNER, KEEP_PLANS_FOR, ask_ai)
@@ -103,7 +106,7 @@ def _ask_ai(session: Session, run_id: uuid.UUID, question: str) -> dict[str, Any
     call = AiCall(run_id=run_id)
     session.add(call)
     session.commit()
-    with planner.make_client(settings.anthropic_api_key) as client:
+    with planner.make_client(settings.anthropic_api_key, settings.anthropic_base_url) as client:
         answer = planner.plan(client, question)
     call.input_tokens = answer.input_tokens
     call.output_tokens = answer.output_tokens
