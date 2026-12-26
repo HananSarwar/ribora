@@ -112,6 +112,12 @@ See any protein in 3D at <http://localhost:5173/tools/3d>, no account needed. Th
 gets the shapes itself from the Protein Data Bank in Europe (PDBe) and AlphaFold DB, and
 names from UniProt, so this puts no load on our server.
 
+## Learn
+
+<http://localhost:5173/learn> teaches how a family tree is made, with a question at each
+step. <http://localhost:5173/learn/cell> is a cell to turn around, with a quiz. Both work
+without an account. Answers are kept in the browser.
+
 ## Accounts
 
 Everyone makes an account with an email and a password, and sees only their own

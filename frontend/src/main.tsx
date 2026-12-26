@@ -24,6 +24,8 @@ import { PlanPage } from "./pages/plan/PlanPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
 import { ReportPage } from "./pages/report/ReportPage";
 import { ResultsPage } from "./pages/results/ResultsPage";
+import { CellPage } from "./pages/learn/CellPage";
+import { LessonPage } from "./pages/learn/LessonPage";
 import { ProteinPage } from "./pages/search/ProteinPage";
 import { SearchPage } from "./pages/search/SearchPage";
 import { FindProteinPage } from "./pages/structure/FindProteinPage";
@@ -39,6 +41,8 @@ createRoot(document.getElementById("root")!).render(
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="templates" element={<TemplatesPage />} />
+            <Route path="learn" element={<LessonPage />} />
+            <Route path="learn/cell" element={<CellPage />} />
             <Route path="tools" element={<ToolsPage />} />
             <Route path="tools/search" element={<SearchPage />} />
             <Route path="tools/search/:accession" element={<ProteinPage />} />
