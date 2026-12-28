@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Header } from "./Header";
+import { Notice } from "./Notice";
 
 export type Theme = "dark" | "light";
 const THEME_KEY = "ribora-theme";
@@ -26,6 +27,7 @@ export function Layout() {
       <div className="print:hidden">
         <Header theme={theme} onFlip={() => setTheme(theme === "dark" ? "light" : "dark")} />
       </div>
+      <Notice />
       {/* The key makes each screen start fresh and play its entrance. */}
       <main key={pathname}>
         <ErrorBoundary>

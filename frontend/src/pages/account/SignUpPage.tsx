@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { TextField } from "../../components/TextField";
 import { api } from "../../lib/api";
+import { useNotice } from "../../lib/notice";
 import { AccountForm } from "./AccountForm";
 
 const MIN_PASSWORD = 8;
@@ -11,13 +12,21 @@ export function SignUpPage() {
   const [rollNo, setRollNo] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { notify } = useNotice();
+
+  async function signUp() {
+    const account = await api.signUp({ name, email, password, roll_no: rollNo.trim() || null });
+    notify(`Welcome, ${account.name}! Your account is ready and you are logged in.`);
+    return account;
+  }
+
   return (
     <AccountForm
       title="Make an account"
       intro="Then your questions, results and reports are saved, and only you can see them."
       action="Make my account"
       other={{ question: "Do you have an account?", to: "/login", label: "Log in" }}
-      onSubmit={() => api.signUp({ name, email, password, roll_no: rollNo.trim() || null })}
+      onSubmit={signUp}
     >
       <TextField
         label="Your name"
