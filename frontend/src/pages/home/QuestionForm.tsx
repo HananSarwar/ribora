@@ -11,7 +11,7 @@ const MAX_LETTERS = 3000;
 export function QuestionForm() {
   const navigate = useNavigate();
   const { account } = useAccount();
-  // Set by "Change my question" and by the templates.
+  // Set by "New task", "Change my question" and the templates.
   const { state, key } = useLocation() as { state: { question?: string } | null; key: string };
   const [question, setQuestion] = useState(state?.question ?? EXAMPLES.insulin.question);
   const [sending, setSending] = useState(false);
@@ -20,7 +20,7 @@ export function QuestionForm() {
 
   // `key` changes with every click, also when the same template is chosen again.
   useEffect(() => {
-    if (!state?.question) return;
+    if (state?.question === undefined) return;
     setQuestion(state.question);
     window.scrollTo({ top: 0, behavior: "smooth" });
     field.current?.focus({ preventScroll: true });
@@ -57,9 +57,10 @@ export function QuestionForm() {
             ref={field}
             rows={2}
             maxLength={MAX_LETTERS}
+            placeholder={EXAMPLES.insulin.question}
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            className="w-full resize-y rounded-sm bg-transparent text-[19px] leading-[1.45]"
+            className="w-full resize-y rounded-sm bg-transparent text-[19px] leading-[1.45] placeholder:text-mut"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[15px] text-mut">Nothing runs until you approve the plan.</span>

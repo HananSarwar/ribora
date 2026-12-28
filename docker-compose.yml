@@ -79,6 +79,7 @@ services:
     working_dir: /code
     environment:
       API_URL: http://backend:8000
+      WATCH_BY_POLLING: "true"
     ports:
       - "127.0.0.1:5173:5173"
     volumes:

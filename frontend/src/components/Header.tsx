@@ -108,6 +108,8 @@ export function Header({ theme, onFlip }: { theme: Theme; onFlip: () => void }) 
       <div className="flex items-center gap-2.5">
         <Link
           to="/"
+          // An empty question, also for someone who is on Home already.
+          state={{ question: "" }}
           // On a phone there is no room beside "Log in".
           className={`fill-me flex min-h-11 items-center rounded-lg px-4.5 font-semibold ${account ? "" : "max-[760px]:hidden"}`}
         >
